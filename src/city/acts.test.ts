@@ -13,7 +13,7 @@ test("managers act out what happened to their place", () => {
 
 test("every act fits inside a six second day", () => {
   for (const act of ["repair", "hide", "caught"] satisfies Act[]) {
-    for (const id of ["power", "water", "trams", "hospital", "homes"] as const) {
+    for (const id of ["windmill", "watermill", "market", "infirmary", "homes"] as const) {
       expect(timingFor(act, id).end + WALK_SECONDS).toBeLessThan(6);
     }
   }

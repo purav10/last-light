@@ -10,7 +10,6 @@ export interface Timing {
 }
 
 export const WALK_SECONDS = 0.55;
-export const VAN_ARRIVES = 1.3;
 
 export function actFor(place: Place, today: CityEvent[]): Act {
   if (place.darkDays > 0) return "panic";
@@ -21,11 +20,11 @@ export function actFor(place: Place, today: CityEvent[]): Act {
   return "idle";
 }
 
-const ORDER: PlaceId[] = ["trams", "power", "homes", "water", "hospital"];
+const ORDER: PlaceId[] = ["market", "windmill", "homes", "watermill", "infirmary"];
 
 /** Staggers the managers so that the eye can follow them one after another. */
 export function timingFor(act: Act, id: PlaceId): Timing {
-  const start = (act === "repair" ? VAN_ARRIVES : 0.4) + ORDER.indexOf(id) * 0.28;
+  const start = (act === "repair" ? 0.7 : 0.4) + ORDER.indexOf(id) * 0.28;
   const work = start + WALK_SECONDS;
-  return { start, work, end: work + 2.1 };
+  return { start, work, end: work + 2.6 };
 }

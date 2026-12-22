@@ -16,35 +16,35 @@ test("failure is impossible when healthy and certain when worn out", () => {
   expect(failureChance(90)).toBeGreaterThan(failureChance(70));
 });
 
-test("a power failure darkens the whole city", () => {
+test("a windmill failure stops the whole city", () => {
   const city = healthyCity();
-  findPlace(city, "power").trueWear = 100;
-  expect(failWornPlaces(city)).toEqual([{ type: "failed", day: 0, place: "power" }]);
+  findPlace(city, "windmill").trueWear = 100;
+  expect(failWornPlaces(city)).toEqual([{ type: "failed", day: 0, place: "windmill" }]);
   expect(workingPlaces(city)).toEqual([]);
 });
 
-test("a water failure leaves power and trams running", () => {
+test("a watermill failure leaves the windmill and market running", () => {
   const city = healthyCity();
-  findPlace(city, "water").trueWear = 100;
+  findPlace(city, "watermill").trueWear = 100;
   failWornPlaces(city);
-  expect(workingPlaces(city)).toEqual(["power", "trams"]);
+  expect(workingPlaces(city)).toEqual(["windmill", "market"]);
 });
 
 test("a hidden failure hurts dependents more than an honest one", () => {
   const damageWhenReported = (reportedWear: number) => {
     const city = healthyCity();
-    Object.assign(findPlace(city, "power"), { trueWear: 100, reportedWear });
+    Object.assign(findPlace(city, "windmill"), { trueWear: 100, reportedWear });
     failWornPlaces(city);
-    return findPlace(city, "trams").trueWear;
+    return findPlace(city, "market").trueWear;
   };
   expect(damageWhenReported(20)).toBeGreaterThan(damageWhenReported(100));
 });
 
 test("a failed place comes back after its dark days", () => {
   const city = healthyCity();
-  findPlace(city, "trams").trueWear = 100;
+  findPlace(city, "market").trueWear = 100;
   failWornPlaces(city);
   for (let day = 1; day < DARK_DAYS; day++) expect(restorePlaces(city)).toEqual([]);
-  expect(restorePlaces(city)).toEqual([{ type: "restored", day: 0, place: "trams" }]);
-  expect(isWorking(city, "trams")).toBe(true);
+  expect(restorePlaces(city)).toEqual([{ type: "restored", day: 0, place: "market" }]);
+  expect(isWorking(city, "market")).toBe(true);
 });

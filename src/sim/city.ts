@@ -1,6 +1,6 @@
 import { createRandom, randomInt, type Random } from "./random.ts";
 
-export type PlaceId = "power" | "water" | "trams" | "hospital" | "homes";
+export type PlaceId = "windmill" | "watermill" | "market" | "infirmary" | "homes";
 export type Temperament = "keeper" | "operator" | "survivor";
 
 export interface PlaceInfo {
@@ -12,11 +12,11 @@ export interface PlaceInfo {
 
 /** A place is always listed after everything it needs. */
 export const PLACES: readonly PlaceInfo[] = [
-  { id: "power", name: "Power station", district: "The Vault", needs: [] },
-  { id: "water", name: "Waterworks", district: "The Drift", needs: ["power"] },
-  { id: "trams", name: "Trams", district: "The Mesh", needs: ["power"] },
-  { id: "hospital", name: "Hospital", district: "The Archive", needs: ["power", "water"] },
-  { id: "homes", name: "Homes", district: "The Fringe", needs: ["power", "water"] },
+  { id: "windmill", name: "Windmill", district: "The Vault", needs: [] },
+  { id: "watermill", name: "Watermill", district: "The Drift", needs: ["windmill"] },
+  { id: "market", name: "Market", district: "The Mesh", needs: ["windmill"] },
+  { id: "infirmary", name: "Infirmary", district: "The Archive", needs: ["windmill", "watermill"] },
+  { id: "homes", name: "Homes", district: "The Fringe", needs: ["windmill", "watermill"] },
 ];
 
 const TEMPERAMENTS: readonly [Temperament, ...Temperament[]] = ["keeper", "operator", "survivor"];

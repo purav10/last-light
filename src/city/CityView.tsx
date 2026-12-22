@@ -1,18 +1,19 @@
 import { MapControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { MathUtils, Vector3, type Group } from "three";
+import { Suspense, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Color, MathUtils, Vector3, type DirectionalLight, type Group, type HemisphereLight } from "three";
+import { LAST_DAY } from "../sim/day.ts";
 import { PLACES, type City, type PlaceId } from "../sim/city.ts";
 import type { CityEvent } from "../sim/events.ts";
 import { findPlace, isWorking } from "../sim/failure.ts";
 import { actFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
 import { Ground } from "./Ground.tsx";
-import { POSITIONS, SIGN_POSITIONS, STAGES } from "./layout.ts";
+import { POSITIONS, REST, SIGN_HEIGHTS, WORK } from "./layout.ts";
 import { Manager } from "./Manager.tsx";
 import { SupplyLines } from "./Supply.tsx";
 import { thoughtFor } from "./thoughts.ts";
-import { Cars, RepairCrew, Townspeople, Trams } from "./Traffic.tsx";
+import { Villagers } from "./Villagers.tsx";
 
 interface Props {
   city: City;
@@ -39,39 +40,31 @@ export function CityView({ city, today, rate }: Props) {
 
   return (
     <div className="city">
-      <Canvas shadows="percentage" dpr={[1, 1.5]} role="img"
-        aria-label={dark.length ? `The city. Dark: ${dark.join(", ")}.` : "The city. Every light is on."}>
+      <Canvas flat shadows="percentage" dpr={[1, 1.5]} role="img"
+        aria-label={dark.length ? `The village. Stopped: ${dark.join(", ")}.` : "The village. Everything is working."}>
         <DayClock day={city.day} rate={rate} time={time} />
         <Camera />
         <PlaceSigns signs={signs} />
         <Speech bubble={speech} speaker={thought?.place ?? null} />
-        <hemisphereLight args={["#c6c4ff", "#8a5a72", 1.9]} />
-        <directionalLight
-          position={[-9, 18, 12]} intensity={2.1} color="#ffd9b0" castShadow
-          shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.04}
-          shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={19} shadow-camera-bottom={-19}
-        />
-        <Shaken strong={failed.length > 0 && !calm} time={time}>
-          <Ground powered={isWorking(city, "power")} />
-          {PLACES.map((info) => {
-            const place = findPlace(city, info.id);
-            const act = actFor(place, today);
-            return (
-              <group key={info.id}>
-                <Building info={info} place={place} act={act} working={isWorking(city, info.id)}
-                  justFailed={failed.includes(info.id)} time={time} rate={rate} calm={calm} />
-                <Manager place={place} act={act} time={time} calm={calm} />
-              </group>
-            );
-          })}
-          <SupplyLines isFlowing={(id) => isWorking(city, id)} rate={motion} />
-          <Trams running={isWorking(city, "trams")} rate={motion} />
-          <Cars rate={motion} />
-          <Townspeople rate={motion} />
-          {!calm && city.places.filter((place) => actFor(place, today) === "repair").map(({ id }) => (
-            <RepairCrew key={`${city.day}-${id}`} to={id} time={time} />
-          ))}
-        </Shaken>
+        <Daylight day={city.day} />
+        <Suspense fallback={null}>
+          <Shaken strong={failed.length > 0 && !calm} time={time}>
+            <Ground />
+            {PLACES.map(({ id }) => {
+              const place = findPlace(city, id);
+              const act = actFor(place, today);
+              return (
+                <group key={id}>
+                  <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
+                    justFailed={failed.includes(id)} time={time} rate={rate} calm={calm} />
+                  <Manager place={place} act={act} time={time} rate={rate} calm={calm} />
+                </group>
+              );
+            })}
+            <SupplyLines isFlowing={(id) => isWorking(city, id)} rate={motion} />
+            <Villagers trading={isWorking(city, "market")} rate={motion} />
+          </Shaken>
+        </Suspense>
       </Canvas>
       <div ref={signs} aria-hidden>
         {PLACES.map(({ id, name }) => {
@@ -104,6 +97,34 @@ function DayClock({ day, rate, time }: { day: number; rate: number; time: RefObj
   return null;
 }
 
+const NOON = { sun: new Color("#fff3da"), sky: new Color("#ffffff"), ground: new Color("#b7c98a") };
+const LAST_LIGHT = { sun: new Color("#ff8a4c"), sky: new Color("#7f86d8"), ground: new Color("#5a4a78") };
+
+/** The sun sinks over the 30 days, so the final day is the last light. */
+function Daylight({ day }: { day: number }) {
+  const sun = useRef<DirectionalLight>(null);
+  const sky = useRef<HemisphereLight>(null);
+  const shown = useRef(day / LAST_DAY);
+  useFrame((_, delta) => {
+    shown.current = MathUtils.damp(shown.current, day / LAST_DAY, 1.5, Math.min(delta, 0.1));
+    const dusk = shown.current ** 1.6;
+    if (!sun.current || !sky.current) return;
+    sun.current.color.lerpColors(NOON.sun, LAST_LIGHT.sun, dusk);
+    sun.current.intensity = MathUtils.lerp(2.1, 1.25, dusk);
+    sun.current.position.set(-9 - dusk * 9, 20 - dusk * 9, 13);
+    sky.current.color.lerpColors(NOON.sky, LAST_LIGHT.sky, dusk);
+    sky.current.groundColor.lerpColors(NOON.ground, LAST_LIGHT.ground, dusk);
+    sky.current.intensity = MathUtils.lerp(1.65, 0.95, dusk);
+  });
+  return (
+    <>
+      <hemisphereLight ref={sky} />
+      <directionalLight ref={sun} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.05}
+        shadow-camera-left={-21} shadow-camera-right={21} shadow-camera-top={21} shadow-camera-bottom={-21} shadow-camera-far={70} />
+    </>
+  );
+}
+
 function Shaken({ strong, time, children }: { strong: boolean; time: RefObject<number>; children: ReactNode }) {
   const world = useRef<Group>(null);
   useFrame(() => {
@@ -133,8 +154,7 @@ function Speech({ bubble, speaker }: { bubble: RefObject<HTMLDivElement | null>;
   useFrame(({ camera, size }) => {
     if (!bubble.current || !speaker) return;
     const [x, z] = POSITIONS[speaker];
-    const { rest, work } = STAGES[speaker];
-    projected.set(x + (rest[0] + work[0]) / 2, 2.5, z + (rest[1] + work[1]) / 2).project(camera);
+    projected.set(x + (REST[0] + WORK[0]) / 2, 2.9, z + (REST[1] + WORK[1]) / 2).project(camera);
     const margin = (size.width > 1000 ? 306 : 8) + (bubble.current.firstElementChild?.clientWidth ?? 0) / 2;
     const left = MathUtils.clamp(((projected.x + 1) / 2) * size.width, margin, size.width - margin);
     bubble.current.style.transform = `translate(${left}px, ${((1 - projected.y) / 2) * size.height}px)`;
@@ -147,7 +167,8 @@ function PlaceSigns({ signs }: { signs: RefObject<HTMLDivElement | null> }) {
     PLACES.forEach(({ id }, i) => {
       const sign = signs.current?.children[i];
       if (!(sign instanceof HTMLElement)) return;
-      projected.set(...SIGN_POSITIONS[id]).project(camera);
+      const [px, pz] = POSITIONS[id];
+      projected.set(px, SIGN_HEIGHTS[id], pz).project(camera);
       const x = ((projected.x + 1) / 2) * size.width;
       const y = ((1 - projected.y) / 2) * size.height;
       sign.style.transform = `translate(${x}px, ${y}px)`;

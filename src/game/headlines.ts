@@ -18,7 +18,7 @@ export function headlineFor(city: City, earlier: CityEvent[], today: CityEvent[]
     const lost = PLACES.filter(({ id }) => !isWorking(city, id)).length;
     return {
       title: `Breakdown: ${nameOf(failed).toLowerCase()}`,
-      story: lost > 1 ? `${lost} places are dark tonight. One failure takes others with it.` : "Crews say it will take four days.",
+      story: lost > 1 ? `${lost} places have stopped. One failure takes others with it.` : "Crews say it will take four days.",
     };
   }
   const caught = first("caught");

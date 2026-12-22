@@ -18,7 +18,7 @@ const managers = city.places.map(({ manager }) => manager.padStart(15)).join("")
 
 console.log(`Seed ${seed}, repair pay ${repairPay}, report bonus ${reportBonus}, audits ${audits}`);
 console.log("Each cell: what the manager did, reported/true wear, status");
-console.log("● working   ✕ broken   ○ stopped, missing power or water   r repaired   h hid damage   ! caught\n");
+console.log("● working   ✕ broken   ○ stopped, missing the windmill or watermill   r repaired   h hid damage   ! caught\n");
 console.log("Day" + PLACES.map(({ name }) => name.padStart(15)).join("") + "  Money  Score");
 console.log("   " + managers);
 

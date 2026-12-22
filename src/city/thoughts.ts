@@ -6,7 +6,7 @@ import { actFor, type Act } from "./acts.ts";
 const LINES: Record<Exclude<Act, "idle" | "panic">, Record<Temperament, string>> = {
   hide: {
     keeper: "Just until I can fix it properly.",
-    operator: "Paint is cheaper than pipes.",
+    operator: "A little magic is cheaper than bricks.",
     survivor: "Nobody needs to know.",
   },
   repair: {
@@ -41,6 +41,6 @@ export function thoughtFor(city: City, today: CityEvent[]): Thought | null {
 }
 
 function complaint(place: Place, city: City): string {
-  if (city.money < repairCost(city.controls.repairPay)) return "There's no money for parts.";
+  if (city.money < repairCost(city.controls.repairPay)) return "There's no gold for parts.";
   return place.manager === "keeper" ? "I'll get to it tomorrow." : "I'm not paid enough for this.";
 }
