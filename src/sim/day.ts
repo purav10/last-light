@@ -1,20 +1,32 @@
-import type { City } from "./city.ts";
+import { MAX_WEAR, type City } from "./city.ts";
+import { failWornPlaces, isLit, restorePlaces, type CityEvent } from "./failure.ts";
 import { nextRandom } from "./random.ts";
 
 export const LAST_DAY = 30;
-export const MAX_WEAR = 100;
 
 const BASE_WEAR = 5;
 const EXTRA_WEAR_BY_END = 1.5;
 
-export function passDay(city: City): void {
-  if (city.day >= LAST_DAY) return;
+export function wearSpeed(day: number): number {
+  return 1 + EXTRA_WEAR_BY_END * (day / LAST_DAY);
+}
+
+export function passDay(city: City): CityEvent[] {
+  if (city.day >= LAST_DAY) return [];
   city.day += 1;
 
-  const speed = 1 + EXTRA_WEAR_BY_END * (city.day / LAST_DAY);
+  const restored = restorePlaces(city);
+  wearDown(city);
+  const failed = failWornPlaces(city);
+  city.score += city.places.filter((place) => isLit(city, place.id)).length;
+  return [...restored, ...failed];
+}
+
+function wearDown(city: City): void {
   for (const place of city.places) {
     const luck = 0.7 + 0.6 * nextRandom(city.random);
-    const wear = BASE_WEAR * speed * luck;
+    if (place.darkDays > 0) continue;
+    const wear = BASE_WEAR * wearSpeed(city.day) * luck;
     place.trueWear = Math.min(MAX_WEAR, place.trueWear + wear);
     place.reportedWear = Math.min(MAX_WEAR, place.reportedWear + wear);
   }

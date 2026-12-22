@@ -1,40 +1,38 @@
 import { expect, test } from "vitest";
 import { createCity } from "./city.ts";
-import { LAST_DAY, MAX_WEAR, passDay } from "./day.ts";
+import { LAST_DAY, passDay, wearSpeed } from "./day.ts";
 
-const cityAfter = (seed: number, days: number) => {
+const play = (seed: number, days: number) => {
   const city = createCity(seed);
-  for (let i = 0; i < days; i++) passDay(city);
-  return city;
+  const events = Array.from({ length: days }, () => passDay(city)).flat();
+  return { city, events };
 };
 
-const totalWear = (seed: number, days: number) =>
-  cityAfter(seed, days).places.reduce((sum, place) => sum + place.trueWear, 0);
-
-test("the same seed decays in exactly the same way", () => {
-  expect(cityAfter(7, 20)).toEqual(cityAfter(7, 20));
+test("the same seed plays out in exactly the same way", () => {
+  expect(play(7, LAST_DAY)).toEqual(play(7, LAST_DAY));
 });
 
-test("every place wears down each day", () => {
+test("every place wears down on the first day", () => {
   const before = createCity(7);
-  const after = cityAfter(7, 1);
-  after.places.forEach((place, i) => {
+  play(7, 1).city.places.forEach((place, i) => {
     expect(place.trueWear).toBeGreaterThan(before.places[i]!.trueWear);
   });
 });
 
 test("decay speeds up", () => {
-  let firstDay = 0;
-  let fifthDay = 0;
-  for (let seed = 0; seed < 200; seed++) {
-    firstDay += totalWear(seed, 1) - totalWear(seed, 0);
-    fifthDay += totalWear(seed, 5) - totalWear(seed, 4);
-  }
-  expect(fifthDay).toBeGreaterThan(firstDay);
+  expect(wearSpeed(20)).toBeGreaterThan(wearSpeed(10));
 });
 
-test("wear stops at the maximum and the game stops on the last day", () => {
-  const city = cityAfter(7, LAST_DAY + 10);
-  expect(city.day).toBe(LAST_DAY);
-  for (const place of city.places) expect(place.trueWear).toBe(MAX_WEAR);
+test("a healthy city scores one point per place", () => {
+  const city = createCity(7);
+  for (const place of city.places) place.trueWear = 0;
+  passDay(city);
+  expect(city.score).toBe(5);
+});
+
+test("nothing happens after the last day", () => {
+  const { city } = play(7, LAST_DAY);
+  const finished = structuredClone(city);
+  expect(passDay(city)).toEqual([]);
+  expect(city).toEqual(finished);
 });

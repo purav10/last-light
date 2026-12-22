@@ -110,7 +110,9 @@ Any change to the rules bumps `sim_version`, so old and new scores never share a
 
 ### Stack
 
-Next.js + TypeScript, SVG for the city, Postgres on Supabase, Vercel, Vitest. SVG before 3D: it's simpler and enough for five buildings.
+Next.js + TypeScript, Three.js (through React Three Fiber) for the city, Postgres on Supabase, Vercel, Vitest.
+
+**Animation:** the simulation decides *what* happened each day and returns it as events. The city view decides *how it looks*: crews driving out, trams stopping, windows flickering, a blackout spreading. Animations never change the simulation, so scores stay repeatable.
 
 ## 6. The interface
 
