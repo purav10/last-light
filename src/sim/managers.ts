@@ -1,11 +1,11 @@
-import { MAX_WEAR, type City, type Controls, type Place, type Temperament } from "./city.ts";
+import { MAX_WEAR, type City, type Place, type Temperament } from "./city.ts";
 import type { CityEvent } from "./events.ts";
 import { nextRandom, randomInt } from "./random.ts";
 
-const TRAITS: Record<Temperament, { care: number; greed: number; fear: number }> = {
-  keeper: { care: 1.3, greed: 0.8, fear: 1 },
-  operator: { care: 0.6, greed: 1.3, fear: 0.7 },
-  survivor: { care: 0.7, greed: 1, fear: 1.5 },
+const TRAITS: Record<Temperament, { care: number; greed: number }> = {
+  keeper: { care: 1.3, greed: 0.8 },
+  operator: { care: 0.6, greed: 1.3 },
+  survivor: { care: 0.8, greed: 1 },
 };
 
 const BASE_FUNDING = 10;
@@ -22,10 +22,6 @@ const HIDE_AMOUNT = 14;
 const BEST_FAKE_REPORT = 6;
 const GOOD_ENOUGH_REPORT = 20;
 const BONUS_COST = 0.6;
-
-const AUDIT_COST = 3;
-const AUDIT_CHANCE = 0.07;
-const HONEST_DAYS_AFTER_CAUGHT = 5;
 
 export function collectFunding(city: City): void {
   city.money += BASE_FUNDING;
@@ -44,12 +40,11 @@ export function repairWish(place: Place, repairPay: number): number {
   return (care * place.trueWear) / 50 + greed * repairPay * 0.4 - EFFORT;
 }
 
-export function hideWish(place: Place, { reportBonus, audits }: Controls): number {
+export function hideWish(place: Place, reportBonus: number): number {
   if (place.honestDays > 0 || reportBonus === 0) return 0;
-  const { greed, fear } = TRAITS[place.manager];
+  const { greed } = TRAITS[place.manager];
   const need = place.reportedWear > GOOD_ENOUGH_REPORT ? 1 : 0.2;
-  const hidden = place.trueWear - place.reportedWear;
-  return greed * reportBonus * 0.4 * need - fear * audits * 0.3 * (1 + hidden / 50) - 0.1;
+  return greed * reportBonus * 0.4 * need - 0.1;
 }
 
 export function runManagers(city: City): CityEvent[] {
@@ -66,7 +61,8 @@ export function runManagers(city: City): CityEvent[] {
     if (place.darkDays > 0) continue;
 
     const toRepair = city.money >= cost ? repairWish(place, repairPay) + mood : 0;
-    const toHide = hideWish(place, city.controls);
+    const toHide = hideWish(place, reportBonus);
+    if (place.honestDays > 0) place.honestDays -= 1;
 
     if (toRepair > 0 && toRepair >= toHide) {
       city.money -= cost;
@@ -78,24 +74,6 @@ export function runManagers(city: City): CityEvent[] {
       hideDamage(place);
       events.push({ type: "hid", day: city.day, place: place.id });
     }
-  }
-  return events;
-}
-
-export function runAudits(city: City): CityEvent[] {
-  const events: CityEvent[] = [];
-  const cost = city.controls.audits * AUDIT_COST;
-  const affordable = city.money >= cost;
-  if (affordable) city.money -= cost;
-
-  for (const place of city.places) {
-    const roll = nextRandom(city.random);
-    if (place.honestDays > 0) place.honestDays -= 1;
-    if (!affordable || place.darkDays > 0 || roll >= city.controls.audits * AUDIT_CHANCE) continue;
-    if (place.reportedWear >= place.trueWear) continue;
-    place.reportedWear = place.trueWear;
-    place.honestDays = HONEST_DAYS_AFTER_CAUGHT;
-    events.push({ type: "caught", day: city.day, place: place.id });
   }
   return events;
 }

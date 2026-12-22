@@ -3,7 +3,6 @@ import type { Controls } from "../sim/city.ts";
 const CONTROLS: { id: keyof Controls; name: string; hint: string }[] = [
   { id: "repairPay", name: "Repair pay", hint: "Managers repair more, but each repair costs you more." },
   { id: "reportBonus", name: "Report bonus", hint: "Good reports bring funding. Nobody promised they'd be true." },
-  { id: "audits", name: "Audits", hint: "Inspectors may catch a false report. They charge every day." },
 ];
 
 interface Props {

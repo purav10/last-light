@@ -4,21 +4,21 @@ import type { CityEvent } from "../src/sim/events.ts";
 import { findPlace, isWorking } from "../src/sim/failure.ts";
 
 const seed = Number(process.argv[2] ?? 7);
-const [repairPay = 0, reportBonus = 0, audits = 0] = process.argv.slice(3).map(Number);
+const [repairPay = 0, reportBonus = 0] = process.argv.slice(3).map(Number);
 if (!Number.isInteger(seed)) throw new Error("The seed must be a whole number");
-if (![repairPay, reportBonus, audits].every((level) => [0, 1, 2, 3, 4, 5].includes(level))) {
+if (![repairPay, reportBonus].every((level) => [0, 1, 2, 3, 4, 5].includes(level))) {
   throw new Error("Controls must be 0 to 5");
 }
 
-const MARKS: Partial<Record<CityEvent["type"], string>> = { repaired: "r", hid: "h", caught: "!" };
+const MARKS: Partial<Record<CityEvent["type"], string>> = { repaired: "r", hid: "h" };
 
 const city = createCity(seed);
-city.controls = { repairPay, reportBonus, audits };
+city.controls = { repairPay, reportBonus };
 const managers = city.places.map(({ manager }) => manager.padStart(15)).join("");
 
-console.log(`Seed ${seed}, repair pay ${repairPay}, report bonus ${reportBonus}, audits ${audits}`);
+console.log(`Seed ${seed}, repair pay ${repairPay}, report bonus ${reportBonus}`);
 console.log("Each cell: what the manager did, reported/true wear, status");
-console.log("● working   ✕ broken   ○ stopped, missing the windmill or watermill   r repaired   h hid damage   ! caught\n");
+console.log("● working   ✕ broken   ○ stopped, missing the windmill or watermill   r repaired   h hid damage\n");
 console.log("Day" + PLACES.map(({ name }) => name.padStart(15)).join("") + "  Money  Score");
 console.log("   " + managers);
 

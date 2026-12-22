@@ -1,4 +1,4 @@
-import { createCity, type City, type Controls } from "../sim/city.ts";
+import { createCity, type City, type Controls, type PlaceId } from "../sim/city.ts";
 import { LAST_DAY, passDay } from "../sim/day.ts";
 import type { CityEvent } from "../sim/events.ts";
 import { headlineFor, type Headline } from "./headlines.ts";
@@ -20,11 +20,12 @@ export type GameAction =
   | { type: "nextDay" }
   | { type: "closeHeadline" }
   | { type: "setControl"; control: keyof Controls; level: number }
+  | { type: "visit"; place: PlaceId }
   | { type: "restart"; seed: number };
 
 export function newGame(seed: number): GameState {
   const city = createCity(seed);
-  city.controls = { repairPay: 1, reportBonus: 0, audits: 0 };
+  city.controls = { repairPay: 1, reportBonus: 0 };
   return { seed, city, phase: "setup", today: [], history: [], headline: null };
 }
 
@@ -38,6 +39,11 @@ export function updateGame(state: GameState, action: GameAction): GameState {
       if (state.phase === "over") return state;
       const controls = { ...state.city.controls, [action.control]: action.level };
       return { ...state, city: { ...state.city, controls } };
+    }
+    case "visit": {
+      if (state.phase === "over") return state;
+      const visit = state.city.visit === action.place ? null : action.place;
+      return { ...state, city: { ...state.city, visit } };
     }
     case "nextDay": {
       if (state.phase !== "playing") return state;

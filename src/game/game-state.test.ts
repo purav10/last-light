@@ -31,3 +31,9 @@ test("the game ends on the last day", () => {
 test("everyone gets the same seed on the same UTC date", () => {
   expect(seedForDate(new Date("2026-12-23T23:59:00Z"))).toBe(20261223);
 });
+
+test("choosing the same place twice cancels the visit", () => {
+  const chosen = updateGame(newGame(7), { type: "visit", place: "homes" });
+  expect(chosen.city.visit).toBe("homes");
+  expect(updateGame(chosen, { type: "visit", place: "homes" }).city.visit).toBeNull();
+});

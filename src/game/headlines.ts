@@ -22,7 +22,7 @@ export function headlineFor(city: City, earlier: CityEvent[], today: CityEvent[]
     };
   }
   const caught = first("caught");
-  if (caught) return { title: `Caught lying: ${nameOf(caught).toLowerCase()}`, story: "Auditors tore down the banner and found the damage behind it." };
+  if (caught) return { title: `Caught lying: ${nameOf(caught).toLowerCase()}`, story: "The mayor pulled down the banner and found the damage behind it." };
   const hid = first("hid");
   if (hid) return { title: `${nameOf(hid)}: “All fine!”`, story: "A cheerful new banner went up. Nobody saw any repairs." };
   return null;

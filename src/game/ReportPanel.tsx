@@ -5,6 +5,7 @@ import { findPlace, isWorking } from "../sim/failure.ts";
 const nameOf = (id: PlaceId) => PLACES.find((place) => place.id === id)?.name ?? id;
 
 const NEWS: Record<CityEvent["type"], string> = {
+  visited: "The mayor came by.",
   repaired: "Repairs finished.",
   hid: "Everything is in good order.",
   caught: "Auditors found hidden damage!",
