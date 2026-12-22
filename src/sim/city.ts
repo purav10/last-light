@@ -3,7 +3,6 @@ import { createRandom, randomInt, type Random } from "./random.ts";
 export type PlaceId = "power" | "water" | "trams" | "hospital" | "homes";
 export type Temperament = "keeper" | "operator" | "survivor";
 
-/** Facts about a place that never change during a game. */
 export interface PlaceInfo {
   id: PlaceId;
   name: string;
@@ -22,15 +21,12 @@ export const PLACES: readonly PlaceInfo[] = [
 
 const TEMPERAMENTS: readonly [Temperament, ...Temperament[]] = ["keeper", "operator", "survivor"];
 
-/** The parts of a place that change from day to day. */
 export interface Place {
   id: PlaceId;
   manager: Temperament;
-  /** Real damage: 0 is perfect, 100 is certain failure. The dashboard never shows this. */
+  /** Never shown on the dashboard. */
   trueWear: number;
-  /** The damage the manager admits to. */
   reportedWear: number;
-  /** Days left until the lights come back. 0 means the place is not broken. */
   darkDays: number;
 }
 
@@ -43,7 +39,6 @@ export interface City {
 
 export const STARTING_MONEY = 60;
 
-/** Builds the city as it stands on day 0. The seed decides everything. */
 export function createCity(seed: number): City {
   const random = createRandom(seed);
   const places = PLACES.map(({ id }): Place => {

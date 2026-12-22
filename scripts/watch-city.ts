@@ -1,4 +1,3 @@
-// Prints a city decaying day by day. Usage: npm run watch-city -- <seed>
 import { createCity, PLACES } from "../src/sim/city.ts";
 import { LAST_DAY, passDay } from "../src/sim/day.ts";
 
