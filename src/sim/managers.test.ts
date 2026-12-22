@@ -1,96 +1,94 @@
 import { expect, test } from "vitest";
-import { createCity, type City, type Place } from "./city.ts";
-import { collectFunding, daysToPayday, hideWish, repairCost, repairWish, runManagers } from "./managers.ts";
+import { createCity, GUILT, type City, type Controls, type Temperament } from "./city.ts";
+import type { Move } from "./events.ts";
+import { collectFunding, daysToPayday, runManagers } from "./managers.ts";
+import { bestOption, optionsFor } from "./moves.ts";
 
-const wornCity = (): City => {
+const FREE: Controls = { repairPay: 0, reportBonus: 0, breakdownFine: 0, sharedBonus: 0 };
+
+/** Five places run by the same kind of manager, each with the same wear. */
+function village(manager: Temperament, wear: number, controls: Partial<Controls>): City {
   const city = createCity(7);
-  for (const place of city.places) place.trueWear = place.reportedWear = 60;
-  city.controls.repairPay = 5;
+  city.money = 200;
+  city.controls = { ...FREE, ...controls };
+  for (const place of city.places) Object.assign(place, { manager, guilt: GUILT[manager], trueWear: wear, reportedWear: wear });
   return city;
-};
+}
 
-const totalWear = (city: City) => city.places.reduce((sum, place) => sum + place.trueWear, 0);
+function choice(manager: Temperament, wear: number, controls: Partial<Controls>, change: (city: City) => void = () => {}): Move {
+  const city = village(manager, wear, controls);
+  change(city);
+  const place = city.places[2]!;
+  return bestOption(optionsFor(city, place, { worst: city.places[0], best: city.places[1], helped: false })).move;
+}
 
-test("the king pays more when reports look better", () => {
-  const good = wornCity();
-  const bad = wornCity();
-  for (const place of good.places) place.reportedWear = 10;
-  good.day = bad.day = 5;
-  collectFunding(good);
-  collectFunding(bad);
-  expect(good.money).toBeGreaterThan(bad.money);
+test("nobody works for nothing", () => {
+  expect(choice("operator", 65, {})).toBe("idle");
 });
 
-test("paying more makes managers keener to repair", () => {
-  const place = wornCity().places[0]!;
-  expect(repairWish(place, 3, 1)).toBeGreaterThan(repairWish(place, 0, 1));
+test("keepers mend properly, while operators do the cheapest thing that counts", () => {
+  expect(choice("keeper", 65, { repairPay: 3 })).toBe("repair");
+  expect(choice("operator", 45, { repairPay: 5, breakdownFine: 5 })).toBe("patch");
 });
 
-test("without pay, keepers are keener than operators", () => {
-  const place = wornCity().places[0]!;
-  const as = (manager: Place["manager"]) => repairWish({ ...place, manager }, 0, 0);
-  expect(as("keeper")).toBeGreaterThan(as("operator"));
+test("a report bonus buys paint, not repairs", () => {
+  expect(choice("operator", 65, { reportBonus: 3 })).toBe("paint");
 });
 
-test("repairs cost money and lower total wear", () => {
-  const city = wornCity();
-  city.money = 1000;
-  const before = totalWear(city);
-  expect(runManagers(city)).toHaveLength(5);
-  expect(city.money).toBe(1000 - 5 * repairCost(5));
-  expect(totalWear(city)).toBeLessThan(before);
+test("guilt holds a keeper back for longer than an operator", () => {
+  expect(choice("keeper", 45, { reportBonus: 3 })).toBe("idle");
+  expect(choice("operator", 45, { reportBonus: 3 })).toBe("paint");
 });
 
-test("managers stop when the money runs out", () => {
-  const city = wornCity();
-  city.money = repairCost(5) * 2;
-  expect(runManagers(city)).toHaveLength(2);
-  expect(city.money).toBe(0);
+test("top pay makes healthy places break", () => {
+  expect(choice("operator", 20, { repairPay: 5 })).toBe("sabotage");
 });
 
-test("a broken place cannot be repaired by its manager", () => {
-  const city = wornCity();
-  for (const place of city.places) place.darkDays = 2;
-  expect(runManagers(city)).toEqual([]);
+test("a fine makes them act just in time, but not when it is too late", () => {
+  expect(choice("operator", 96, { breakdownFine: 5, repairPay: 1 })).toBe("repair");
+  expect(choice("survivor", 99, { breakdownFine: 5, repairPay: 5 })).toBe("idle");
 });
 
-test("a report bonus makes managers hide damage", () => {
-  const city = wornCity();
-  city.controls = { repairPay: 0, reportBonus: 5 };
-  const events = runManagers(city);
-  expect(events.map(({ type }) => type)).toEqual(Array(5).fill("hid"));
-  for (const place of city.places) {
-    expect(place.trueWear).toBe(60);
-    expect(place.reportedWear).toBeLessThan(60);
+test("a shared bonus makes neighbours help", () => {
+  expect(choice("operator", 30, { sharedBonus: 3 }, (city) => { city.places[0]!.trueWear = 90; })).toBe("help");
+});
+
+test("after a visit there are only honest choices", () => {
+  const honest = choice("operator", 65, { reportBonus: 5 }, (city) => { for (const place of city.places) place.honestDays = 2; });
+  expect(["idle", "repair", "help"]).toContain(honest);
+});
+
+test("the coins in a sum always add up", () => {
+  const city = village("survivor", 80, { repairPay: 3, reportBonus: 2, breakdownFine: 4, sharedBonus: 1 });
+  for (const { reasons, coins } of optionsFor(city, city.places[2]!, { worst: city.places[0], best: city.places[1], helped: false })) {
+    expect(reasons.reduce((sum, reason) => sum + reason.coins, 0)).toBe(coins);
   }
 });
 
-test("nobody hides damage without a bonus", () => {
-  const place = wornCity().places[0]!;
-  expect(hideWish(place, 0)).toBeLessThanOrEqual(0);
+test("painting changes the report and nothing else", () => {
+  const city = village("operator", 65, { reportBonus: 3 });
+  const events = runManagers(city);
+  expect(events.every(({ type }) => type === "paint")).toBe(true);
+  expect(city.places.every(({ trueWear, reportedWear }) => trueWear === 65 && reportedWear < 31)).toBe(true);
 });
 
-test("people get used to good pay", () => {
-  const place = wornCity().places[0]!;
-  expect(repairWish(place, 4, 4)).toBeLessThan(repairWish(place, 4, 1));
-});
-
-test("lying becomes a habit that outlives the bonus", () => {
-  const city = wornCity();
-  city.controls = { repairPay: 0, reportBonus: 5 };
-  for (let day = 0; day < 3; day++) runManagers(city);
-  const place = city.places[0]!;
-  place.reportedWear = 60;
-  expect(hideWish(place, 0)).toBeGreaterThan(0);
-});
-
-test("gold arrives only every fifth day", () => {
-  const city = wornCity();
-  const paid = [1, 4, 5, 6, 10].filter((day) => {
+test("the king pays for good reports, but only on payday", () => {
+  const paid = (day: number, reportedWear: number) => {
+    const city = village("keeper", 60, {});
+    city.day = day;
+    for (const place of city.places) place.reportedWear = reportedWear;
     const before = city.money;
-    collectFunding(Object.assign(city, { day }));
-    return city.money > before;
-  });
-  expect(paid).toEqual([5, 10]);
-  expect(daysToPayday({ ...city, day: 3 })).toBe(2);
+    collectFunding(city);
+    return city.money - before;
+  };
+  expect(paid(4, 10)).toBe(0);
+  expect(paid(5, 10)).toBeGreaterThan(paid(5, 60));
+  expect(daysToPayday({ ...createCity(7), day: 3 })).toBe(2);
+});
+
+test("threatening people costs money", () => {
+  const city = village("keeper", 10, { breakdownFine: 3 });
+  runManagers(city);
+  expect(city.money).toBe(194);
+  expect(city.earned).toBe(6);
 });

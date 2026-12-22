@@ -1,111 +1,131 @@
-import { MAX_WEAR, type City, type Place, type Temperament } from "./city.ts";
-import type { CityEvent } from "./events.ts";
-import { nextRandom, randomInt } from "./random.ts";
-
-const TRAITS: Record<Temperament, { care: number; greed: number }> = {
-  keeper: { care: 1.3, greed: 0.8 },
-  operator: { care: 0.6, greed: 1.3 },
-  survivor: { care: 0.8, greed: 1 },
-};
+import { MAX_WEAR, type City, type Place } from "./city.ts";
+import type { CityEvent, Move } from "./events.ts";
+import {
+  bestOption, GOOD_REPORT, HELP, optionsFor, PATCH, REPAIR, SABOTAGE, STEAL, type Around, type Option,
+} from "./moves.ts";
 
 export const PAYDAY_EVERY = 5;
-const BASE_FUNDING = 8;
-const FUNDING_PER_PLACE = 22;
-const UNFUNDED_WEAR = 75;
+export const BASE_FUNDING = 12;
+export const FUNDING_PER_PLACE = 13;
+export const UNFUNDED_WEAR = 75;
+/** People who can be fined want this much more a day, for every level of fine. */
+export const DANGER_PAY = 2;
+const PAINTED_REPORT = 21;
 
-const PARTS_COST = 9;
-const COST_PER_PAY = 1.5;
-const REPAIR_AMOUNT = 18;
-const LOWEST_WEAR = 4;
-const WEAR_MOVED_ELSEWHERE = 2.5;
-const EFFORT = 1.35;
-const PAY_PULL = 0.65;
-const EXPECTED_SHARE = 0.95;
-const GETS_USED_TO_PAY = 0.2;
-
-const HIDE_AMOUNT = 14;
-const BEST_FAKE_REPORT = 6;
-const GOOD_ENOUGH_REPORT = 20;
-const BONUS_COST = 0.6;
-const BONUS_PULL = 0.7;
-const HABIT_PER_LIE = 0.15;
+const clamp = (wear: number) => Math.max(0, Math.min(MAX_WEAR, wear));
 
 export function daysToPayday(city: City): number {
   return PAYDAY_EVERY - (city.day % PAYDAY_EVERY);
 }
 
-/** The king pays for what the reports say, not for what is true. */
+/** What the king would pay if today were payday. He pays for reports, not for the truth. */
+export function fundingFor(city: City): number {
+  const daily = city.places.reduce((sum, place) =>
+    sum + (place.darkDays > 0 ? 0 : FUNDING_PER_PLACE * Math.max(0, 1 - place.reportedWear / UNFUNDED_WEAR)), BASE_FUNDING);
+  return Math.round(daily * PAYDAY_EVERY);
+}
+
 export function collectFunding(city: City): void {
-  if (city.day % PAYDAY_EVERY !== 0) return;
-  let daily = BASE_FUNDING;
-  for (const place of city.places) {
-    if (place.darkDays === 0) daily += FUNDING_PER_PLACE * Math.max(0, 1 - place.reportedWear / UNFUNDED_WEAR);
-  }
-  city.money += daily * PAYDAY_EVERY;
+  if (city.day % PAYDAY_EVERY === 0) city.money += fundingFor(city);
 }
 
-export function repairCost(repairPay: number): number {
-  return PARTS_COST + repairPay * COST_PER_PAY;
+const standing = (city: City) => city.places.filter(({ darkDays }) => darkDays === 0);
+
+export interface Decision {
+  place: Place;
+  options: Option[];
+  chosen: Option;
 }
 
-export function repairWish(place: Place, repairPay: number, usualPay: number): number {
-  const { care, greed } = TRAITS[place.manager];
-  return (care * place.trueWear) / 50 + greed * (repairPay - EXPECTED_SHARE * usualPay) * PAY_PULL - EFFORT;
-}
-
-export function hideWish(place: Place, reportBonus: number): number {
-  if (place.honestDays > 0) return 0;
-  const { greed } = TRAITS[place.manager];
-  const need = place.reportedWear > GOOD_ENOUGH_REPORT ? 1 : 0.2;
-  return (greed * reportBonus * BONUS_PULL + place.habit) * need - 0.1;
-}
-
-export function runManagers(city: City): CityEvent[] {
+/** Managers decide one after another, and each sees what the last one did. The first to choose moves along daily. */
+export function runManagers(city: City, onDecision?: (decision: Decision) => void): CityEvent[] {
   const events: CityEvent[] = [];
-  const { repairPay, reportBonus } = city.controls;
-  const cost = repairCost(repairPay);
-  // Money runs out, so a random manager goes first each day.
-  const first = randomInt(city.random, 0, city.places.length - 1);
-  const queue = [...city.places.slice(first), ...city.places.slice(0, first)];
+  const worst = standing(city).sort((a, b) => b.trueWear - a.trueWear)[0];
+  let helped = false;
+  reward(city, city.controls.breakdownFine * DANGER_PAY);
 
-  for (const place of queue) {
-    const mood = 0.8 * nextRandom(city.random) - 0.4;
-    const step = randomInt(city.random, 1, city.places.length - 1);
+  for (let turn = 0; turn < city.places.length; turn++) {
+    const place = city.places[(city.day + turn) % city.places.length]!;
     if (place.darkDays > 0) continue;
+    const best = standing(city).filter((other) => other !== place).sort((a, b) => a.trueWear - b.trueWear)[0];
+    const around = { worst, best, helped };
+    const options = optionsFor(city, place, around);
+    const chosen = bestOption(options);
+    onDecision?.({ place, options, chosen });
 
-    const toRepair = city.money >= cost ? repairWish(place, repairPay, city.usualPay) + mood : 0;
-    const toHide = hideWish(place, reportBonus);
+    const event = (type: CityEvent["type"], more?: Partial<CityEvent>) => events.push({ type, day: city.day, place: place.id, ...more });
+    if (chosen.move === "help") {
+      helped = true;
+      event("help", { other: worst!.id });
+    } else if (chosen.move === "steal") event("steal", { other: best!.id });
+    else if (chosen.move === "repair") event("repair", { wear: place.trueWear });
+    else if (chosen.move !== "idle") event(chosen.move);
+    else if (scaredOff(options)) event("refused");
+
+    act(city, place, chosen.move, around);
+    payReport(city, place);
     if (place.honestDays > 0) place.honestDays -= 1;
-
-    if (toRepair > 0 && toRepair >= toHide) {
-      city.money -= cost;
-      repair(place);
-      moveWear(city, place, step);
-      events.push({ type: "repaired", day: city.day, place: place.id });
-    } else if (toHide > 0) {
-      city.money = Math.max(0, city.money - reportBonus * BONUS_COST);
-      hideDamage(place);
-      events.push({ type: "hid", day: city.day, place: place.id });
-    }
   }
-  city.usualPay += (repairPay - city.usualPay) * GETS_USED_TO_PAY;
   return events;
 }
 
-function hideDamage(place: Place): void {
-  const fake = Math.max(BEST_FAKE_REPORT, place.reportedWear - HIDE_AMOUNT);
-  place.reportedWear = Math.min(place.reportedWear, fake);
-  place.habit += HABIT_PER_LIE;
+/** They would have repaired it, had they not been afraid of the blame. */
+function scaredOff(options: Option[]): boolean {
+  const idle = options.find(({ move }) => move === "idle");
+  const repair = options.find(({ move }) => move === "repair");
+  const blame = repair?.reasons.find(({ label }) => label === "Blamed anyway");
+  return Boolean(idle && repair && blame && repair.coins - blame.coins > idle.coins);
 }
 
-function repair(place: Place): void {
-  place.trueWear = Math.max(LOWEST_WEAR, place.trueWear - REPAIR_AMOUNT);
-  place.reportedWear = Math.min(place.trueWear, Math.max(LOWEST_WEAR, place.reportedWear - REPAIR_AMOUNT));
+function act(city: City, place: Place, move: Move, { worst, best }: Around): void {
+  const loseGuilt = () => { place.guilt = Math.max(0, place.guilt - 1); };
+  switch (move) {
+    case "repair":
+      buy(city, REPAIR.parts, city.controls.repairPay);
+      place.trueWear = clamp(place.trueWear - REPAIR.wear);
+      place.reportedWear = Math.min(place.trueWear, clamp(place.reportedWear - REPAIR.wear));
+      break;
+    case "patch":
+      buy(city, PATCH.parts, city.controls.repairPay);
+      place.trueWear = clamp(place.trueWear - PATCH.wear);
+      place.reportedWear = clamp(place.reportedWear - REPAIR.wear);
+      place.looseOn.push(city.day + PATCH.looseAfter);
+      break;
+    case "sabotage":
+      buy(city, SABOTAGE.parts, city.controls.repairPay);
+      place.trueWear = clamp(place.trueWear + SABOTAGE.wear);
+      place.reportedWear = clamp(place.reportedWear + SABOTAGE.wear);
+      loseGuilt();
+      break;
+    case "steal":
+      place.trueWear = clamp(place.trueWear - STEAL.wear);
+      place.reportedWear = Math.min(place.trueWear, clamp(place.reportedWear - STEAL.wear));
+      best!.trueWear = clamp(best!.trueWear + STEAL.harm);
+      loseGuilt();
+      break;
+    case "paint":
+      place.reportedWear = Math.min(place.reportedWear, PAINTED_REPORT);
+      loseGuilt();
+      break;
+    case "help":
+      buy(city, HELP.parts, 0);
+      worst!.trueWear = clamp(worst!.trueWear - HELP.wear);
+      worst!.reportedWear = Math.min(worst!.reportedWear, worst!.trueWear);
+      break;
+  }
 }
 
-function moveWear(city: City, from: Place, step: number): void {
-  const target = city.places[(city.places.indexOf(from) + step) % city.places.length];
-  if (!target || target.darkDays > 0) return;
-  target.trueWear = Math.min(MAX_WEAR, target.trueWear + WEAR_MOVED_ELSEWHERE);
-  target.reportedWear = Math.min(MAX_WEAR, target.reportedWear + WEAR_MOVED_ELSEWHERE);
+function buy(city: City, parts: number, wage: number): void {
+  city.money -= parts + wage;
+  city.earned += wage;
+}
+
+function payReport(city: City, place: Place): void {
+  if (place.reportedWear <= GOOD_REPORT) reward(city, city.controls.reportBonus);
+}
+
+export function reward(city: City, coins: number): void {
+  const paid = Math.min(city.money, coins);
+  city.money -= paid;
+  city.earned += paid;
 }

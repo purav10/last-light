@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createCity, PLACES, type City } from "./city.ts";
-import { DARK_DAYS, failureChance, failWornPlaces, findPlace, isWorking, restorePlaces } from "./failure.ts";
+import { DARK_DAYS, failWornPlaces, findPlace, isWorking, restorePlaces } from "./failure.ts";
 
 const healthyCity = (): City => {
   const city = createCity(7);
@@ -10,16 +10,18 @@ const healthyCity = (): City => {
 
 const workingPlaces = (city: City) => PLACES.map(({ id }) => id).filter((id) => isWorking(city, id));
 
-test("failure is impossible when healthy and certain when worn out", () => {
-  expect(failureChance(50)).toBe(0);
-  expect(failureChance(100)).toBe(1);
-  expect(failureChance(90)).toBeGreaterThan(failureChance(70));
+test("a place breaks at 100 wear and never before", () => {
+  const city = healthyCity();
+  findPlace(city, "homes").trueWear = 99;
+  expect(failWornPlaces(city)).toEqual([]);
+  findPlace(city, "homes").trueWear = 100;
+  expect(failWornPlaces(city)).toHaveLength(1);
 });
 
 test("a windmill failure stops the whole city", () => {
   const city = healthyCity();
   findPlace(city, "windmill").trueWear = 100;
-  expect(failWornPlaces(city)).toEqual([{ type: "failed", day: 0, place: "windmill" }]);
+  expect(failWornPlaces(city)).toEqual([{ type: "failed", day: 0, place: "windmill", wear: 90 }]);
   expect(workingPlaces(city)).toEqual([]);
 });
 
@@ -49,11 +51,11 @@ test("a failed place comes back after its dark days", () => {
   expect(isWorking(city, "market")).toBe(true);
 });
 
-test("a breakdown exposes the lie and ends the habit", () => {
+test("a breakdown exposes the lie and brings back the guilt", () => {
   const city = healthyCity();
   const market = findPlace(city, "market");
-  Object.assign(market, { trueWear: 100, reportedWear: 20, habit: 1 });
+  Object.assign(market, { trueWear: 100, reportedWear: 20, guilt: 0 });
   failWornPlaces(city);
-  expect(market.habit).toBe(0);
+  expect(market.guilt).toBeGreaterThan(0);
   expect(market.reportedWear).toBe(100);
 });

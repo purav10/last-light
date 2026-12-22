@@ -1,19 +1,10 @@
-import { MAX_WEAR, PLACES, type City, type Place, type PlaceId } from "./city.ts";
+import { GUILT, MAX_WEAR, PLACES, type City, type Place, type PlaceId } from "./city.ts";
 import type { CityEvent } from "./events.ts";
-import { nextRandom } from "./random.ts";
 
-export const DARK_DAYS = 4;
-export const RESTORED_WEAR = 50;
-const SAFE_WEAR = 50;
-const KNOCK_ON_WEAR = 6;
-const HIDDEN_DAMAGE_SHARE = 0.35;
-
-export function failureChance(wear: number): number {
-  if (wear >= MAX_WEAR) return 1;
-  if (wear <= SAFE_WEAR) return 0;
-  const danger = (wear - SAFE_WEAR) / (MAX_WEAR - SAFE_WEAR);
-  return 0.5 * danger * danger;
-}
+export const DARK_DAYS = 5;
+export const RESTORED_WEAR = 55;
+export const KNOCK_ON_WEAR = 7;
+export const HIDDEN_DAMAGE_SHARE = 0.3;
 
 export function restorePlaces(city: City): CityEvent[] {
   const events: CityEvent[] = [];
@@ -31,15 +22,15 @@ export function restorePlaces(city: City): CityEvent[] {
 export function failWornPlaces(city: City): CityEvent[] {
   const events: CityEvent[] = [];
   for (const place of city.places) {
-    const roll = nextRandom(city.random);
-    if (place.darkDays > 0 || roll >= failureChance(place.trueWear)) continue;
+    if (place.darkDays > 0 || place.trueWear < MAX_WEAR) continue;
 
     const hidden = place.trueWear - place.reportedWear;
     place.darkDays = DARK_DAYS;
     place.reportedWear = place.trueWear;
-    place.habit = 0;
-    damageDependents(city, place.id, KNOCK_ON_WEAR + hidden * HIDDEN_DAMAGE_SHARE);
-    events.push({ type: "failed", day: city.day, place: place.id });
+    place.guilt = GUILT[place.manager];
+    place.looseOn = [];
+    damageDependents(city, place.id, KNOCK_ON_WEAR + Math.round(hidden * HIDDEN_DAMAGE_SHARE));
+    events.push({ type: "failed", day: city.day, place: place.id, wear: hidden });
   }
   return events;
 }

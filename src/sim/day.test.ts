@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { createCity } from "./city.ts";
-import { LAST_DAY, passDay, wearSpeed } from "./day.ts";
+import { LAST_DAY, passDay } from "./day.ts";
+import { dailyWear } from "./moves.ts";
 
 const play = (seed: number, days: number) => {
   const city = createCity(seed);
@@ -15,7 +16,6 @@ test("the same seed plays out in exactly the same way", () => {
 test("every place wears down on the first day", () => {
   const before = createCity(7);
   const city = createCity(7);
-  city.money = -1000;
   passDay(city);
   city.places.forEach((place, i) => {
     expect(place.trueWear).toBeGreaterThan(before.places[i]!.trueWear);
@@ -23,7 +23,7 @@ test("every place wears down on the first day", () => {
 });
 
 test("decay speeds up", () => {
-  expect(wearSpeed(20)).toBeGreaterThan(wearSpeed(10));
+  expect(dailyWear(20)).toBeGreaterThan(dailyWear(10));
 });
 
 test("a healthy city scores one point per place", () => {
@@ -38,4 +38,19 @@ test("nothing happens after the last day", () => {
   const finished = structuredClone(city);
   expect(passDay(city)).toEqual([]);
   expect(city).toEqual(finished);
+});
+
+test("every number stays whole, so a player can do the sums", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const city = createCity(seed);
+    for (let day = 0; day < LAST_DAY; day++) {
+      city.controls = { repairPay: (day + seed) % 6, reportBonus: day % 4, breakdownFine: seed % 6, sharedBonus: day % 3 };
+      city.visit = city.places[(day * seed) % 5]!.id;
+      passDay(city);
+      const numbers = [city.money, city.earned, ...city.places.flatMap((place) => [place.trueWear, place.reportedWear])];
+      expect(numbers.every(Number.isInteger)).toBe(true);
+      expect(city.money).toBeGreaterThanOrEqual(0);
+      expect(city.places.every((place) => place.reportedWear <= place.trueWear)).toBe(true);
+    }
+  }
 });

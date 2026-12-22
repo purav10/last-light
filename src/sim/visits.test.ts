@@ -1,36 +1,43 @@
 import { expect, test } from "vitest";
 import { createCity } from "./city.ts";
 import { findPlace } from "./failure.ts";
-import { hideWish } from "./managers.ts";
-import { makeVisit } from "./visits.ts";
+import { HONEST_DAYS_AFTER_VISIT, makeVisit } from "./visits.ts";
 
-const visitMarket = (change: object) => {
+function lyingHomes() {
   const city = createCity(7);
-  const market = findPlace(city, "market");
-  Object.assign(market, change);
-  city.visit = "market";
-  return { city, market, events: makeVisit(city) };
-};
+  const homes = findPlace(city, "homes");
+  Object.assign(homes, { trueWear: 80, reportedWear: 20, guilt: 0, looseOn: [9] });
+  city.visit = "homes";
+  return { city, homes };
+}
 
-test("a visit exposes a lie, repairs a little, and keeps the manager honest", () => {
-  const { city, market, events } = visitMarket({ trueWear: 80, reportedWear: 20 });
-  expect(events).toEqual([{ type: "caught", day: 0, place: "market" }]);
-  expect(market.trueWear).toBeLessThan(80);
-  expect(market.reportedWear).toBe(market.trueWear);
-  expect(hideWish(market, 5)).toBe(0);
+test("a visit uncovers the lie and leaves the place honest", () => {
+  const { city, homes } = lyingHomes();
+  expect(makeVisit(city)).toEqual([{ type: "caught", day: 0, place: "homes" }]);
+  expect(homes.reportedWear).toBe(homes.trueWear);
+  expect(homes.trueWear).toBeLessThan(80);
+  expect(homes.honestDays).toBe(HONEST_DAYS_AFTER_VISIT);
+  expect(homes.looseOn).toEqual([]);
   expect(city.visit).toBeNull();
 });
 
-test("visiting an honest manager is not a scandal", () => {
-  expect(visitMarket({ trueWear: 40, reportedWear: 40 }).events[0]?.type).toBe("visited");
+test("visiting an honest place is not a scandal", () => {
+  const { city, homes } = lyingHomes();
+  homes.reportedWear = 80;
+  expect(makeVisit(city)[0]?.type).toBe("visited");
 });
 
 test("visiting a broken place brings it back a day sooner", () => {
-  expect(visitMarket({ darkDays: 4 }).market.darkDays).toBe(3);
+  const { city, homes } = lyingHomes();
+  homes.darkDays = 4;
+  makeVisit(city);
+  expect(homes.darkDays).toBe(3);
 });
 
-test("staying home changes nothing", () => {
-  const city = createCity(7);
+test("staying at home changes nothing", () => {
+  const { city } = lyingHomes();
+  city.visit = null;
+  const before = structuredClone(city);
   expect(makeVisit(city)).toEqual([]);
-  expect(city).toEqual(createCity(7));
+  expect(city).toEqual(before);
 });

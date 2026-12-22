@@ -22,3 +22,9 @@ test("places are listed after everything they need", () => {
     seen.add(place.id);
   }
 });
+
+test("every village has all three kinds of manager", () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    expect(new Set(createCity(seed).places.map(({ manager }) => manager)).size).toBe(3);
+  }
+});

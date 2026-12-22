@@ -2,8 +2,8 @@ import { MAX_WEAR, type City, type Storm } from "./city.ts";
 import type { CityEvent } from "./events.ts";
 import { findPlace } from "./failure.ts";
 
-const STORM_WEAR = 25;
-const DAYS_OF_WARNING = 2;
+export const STORM_WEAR = 25;
+export const DAYS_OF_WARNING = 2;
 
 export function stormAhead(city: City): Storm | null {
   return city.storms.find(({ day }) => day > city.day && day - city.day <= DAYS_OF_WARNING) ?? null;
