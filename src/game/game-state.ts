@@ -1,9 +1,13 @@
+import { casesProved, type CaseBook } from "../sim/cases.ts";
 import { createCity, type City, type Controls, type PlaceId } from "../sim/city.ts";
 import { LAST_DAY, passDay } from "../sim/day.ts";
 import type { CityEvent } from "../sim/events.ts";
-import { headlineFor, type Headline } from "./headlines.ts";
+import type { Decision } from "../sim/managers.ts";
+import { headlinesFor, type Headline } from "./headlines.ts";
 
 export type Phase = "setup" | "playing" | "paused" | "over";
+
+export type Choice = Controls & { visit: PlaceId | null };
 
 export interface GameState {
   seed: number;
@@ -11,7 +15,12 @@ export interface GameState {
   phase: Phase;
   today: CityEvent[];
   history: CityEvent[];
-  headline: Headline | null;
+  /** What everyone weighed up today. */
+  decisions: Decision[];
+  /** What the player chose on each day. With the seed, it is enough to replay the whole game. */
+  choices: Choice[];
+  cases: CaseBook;
+  headlines: Headline[];
 }
 
 export type GameAction =
@@ -25,8 +34,8 @@ export type GameAction =
 
 export function newGame(seed: number): GameState {
   const city = createCity(seed);
-  city.controls = { repairPay: 1, reportBonus: 0 };
-  return { seed, city, phase: "setup", today: [], history: [], headline: null };
+  city.controls = { repairPay: 2, reportBonus: 0, breakdownFine: 0, sharedBonus: 0 };
+  return { seed, city, phase: "setup", today: [], history: [], decisions: [], choices: [], cases: {}, headlines: [] };
 }
 
 export function updateGame(state: GameState, action: GameAction): GameState {
@@ -48,13 +57,17 @@ export function updateGame(state: GameState, action: GameAction): GameState {
     case "nextDay": {
       if (state.phase !== "playing") return state;
       const city = structuredClone(state.city);
-      const today = passDay(city);
+      const choices = [...state.choices, { ...city.controls, visit: city.visit }];
+      const decisions: Decision[] = [];
+      const today = passDay(city, (decision) => decisions.push(structuredClone(decision)));
       const phase = city.day >= LAST_DAY ? "over" : "playing";
-      const headline = headlineFor(city, state.history, today);
-      return { ...state, city, phase, today, history: [...state.history, ...today], headline };
+      const found = casesProved(city, state.history, today).filter((id) => state.cases[id] === undefined);
+      const cases = { ...state.cases, ...Object.fromEntries(found.map((id) => [id, city.day])) };
+      const headlines = phase === "over" ? [] : headlinesFor(city, state.history, today, found);
+      return { ...state, city, phase, today, history: [...state.history, ...today], decisions, choices, cases, headlines };
     }
     case "closeHeadline":
-      return { ...state, headline: null };
+      return { ...state, headlines: state.headlines.slice(1) };
     case "restart":
       return newGame(action.seed);
   }

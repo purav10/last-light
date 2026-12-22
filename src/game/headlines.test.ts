@@ -1,16 +1,21 @@
 import { expect, test } from "vitest";
 import { createCity } from "../sim/city.ts";
 import type { CityEvent } from "../sim/events.ts";
-import { headlineFor } from "./headlines.ts";
+import { headlinesFor } from "./headlines.ts";
 
 const city = createCity(7);
-const hid: CityEvent = { type: "hid", day: 1, place: "watermill" };
+const caught: CityEvent = { type: "caught", day: 1, place: "watermill" };
 
-test("the first cover-up makes the paper", () => {
-  expect(headlineFor(city, [], [hid])?.title).toContain("Watermill");
+test("a case file names the trick and points at the culprit", () => {
+  const [headline] = headlinesFor(city, [], [{ type: "steal", day: 1, place: "homes", other: "market" }], ["borrowed-beams"]);
+  expect(headline).toMatchObject({ title: "Borrowed Beams", place: "homes", caseId: "borrowed-beams" });
 });
 
-test("later cover-ups and ordinary repairs do not", () => {
-  expect(headlineFor(city, [hid], [{ ...hid, day: 2 }])).toBeNull();
-  expect(headlineFor(city, [], [{ type: "repaired", day: 1, place: "watermill" }])).toBeNull();
+test("only the first lie makes the paper", () => {
+  expect(headlinesFor(city, [], [caught], [])).toHaveLength(1);
+  expect(headlinesFor(city, [caught], [{ ...caught, day: 2 }], [])).toEqual([]);
+});
+
+test("ordinary repairs are not news", () => {
+  expect(headlinesFor(city, [], [{ type: "repair", day: 1, place: "watermill" }], [])).toEqual([]);
 });

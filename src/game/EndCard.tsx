@@ -1,14 +1,12 @@
-import { useEffect, useState } from "react";
-import { PLACES, type City } from "../sim/city.ts";
-import { LAST_DAY } from "../sim/day.ts";
+import { useEffect, useMemo, useState } from "react";
+import { CASES } from "../sim/cases.ts";
+import { PLACES } from "../sim/city.ts";
+import { GOAL, LAST_DAY } from "../sim/day.ts";
+import type { GameState } from "./game-state.ts";
+import { bestWhatIf } from "./what-if.ts";
+import { CONTROLS } from "./words.ts";
 
-interface Props {
-  city: City;
-  seed: number;
-  onRestart: (another: boolean) => void;
-}
-
-const bestKey = (seed: number) => `last-light:best:${seed}`;
+const bestKey = (seed: number) => `last-light:best:2:${seed}`;
 
 function readBest(seed: number): number | null {
   try {
@@ -19,8 +17,17 @@ function readBest(seed: number): number | null {
   }
 }
 
-export function EndCard({ city, seed, onRestart }: Props) {
+interface Props {
+  game: GameState;
+  onRestart: (another: boolean) => void;
+  onCases: () => void;
+}
+
+export function EndCard({ game: { city, seed, choices, cases }, onRestart, onCases }: Props) {
   const [best] = useState(() => readBest(seed));
+  const idea = useMemo(() => bestWhatIf(seed, choices), [seed, choices]);
+  const saved = city.score >= GOAL;
+  const lie = city.places.reduce((most, place) => Math.max(most, place.trueWear - place.reportedWear), 0);
 
   useEffect(() => {
     try {
@@ -32,17 +39,23 @@ export function EndCard({ city, seed, onRestart }: Props) {
 
   return (
     <section className="end" role="dialog" aria-labelledby="end-title">
-      <h2 id="end-title">The light is gone</h2>
-      <p className="score"><strong>{city.score}</strong> of {LAST_DAY * PLACES.length}</p>
-      <p>
-        {best === null ? "One point for every place that worked, every day."
-          : city.score > best ? `Your best yet in this village. It was ${best}.`
-          : `Your best in this village is ${best}.`}
-      </p>
+      <h2 id="end-title">{saved ? "The village is saved" : "The light is gone"}</h2>
+      <dl className="ledger">
+        <div><dt>The managers earned</dt><dd>{city.earned}</dd></div>
+        <div data-good={saved}><dt>The village got</dt><dd>{city.score}</dd></div>
+      </dl>
+      <p>{saved ? `You needed ${GOAL} of ${LAST_DAY * PLACES.length}.` : `${GOAL - city.score} short of the ${GOAL} that saves it.`}
+        {lie > 0 && ` On the last day, someone was still hiding ${lie}% of damage.`}
+        {best !== null && ` Your best here ${city.score > best ? "was" : "is"} ${best}.`}</p>
+      {idea && (
+        <p className="idea"><b>What if?</b> {CONTROLS.find(({ id }) => id === idea.control)?.name} {Math.abs(idea.step)}{" "}
+          {idea.step > 0 ? "higher" : "lower"} all month, with everything else the same, scores {idea.score}.</p>
+      )}
       <div>
         <button className="primary" autoFocus onClick={() => onRestart(false)}>Try this village again</button>
         <button className="quiet" onClick={() => onRestart(true)}>A new village</button>
       </div>
+      <button className="link" onClick={onCases}>{Object.keys(cases).length} of {CASES.length} case files this time</button>
     </section>
   );
 }

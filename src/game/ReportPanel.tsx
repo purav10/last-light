@@ -4,6 +4,7 @@ import type { CityEvent } from "../sim/events.ts";
 const nameOf = (id: PlaceId) => PLACES.find((place) => place.id === id)?.name ?? id;
 
 const NEWS: Partial<Record<CityEvent["type"], string>> = {
+  loosened: "lost its quick patch",
   storm: "was hit by the storm",
   caught: "was caught lying",
   failed: "broke down",
