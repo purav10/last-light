@@ -1,7 +1,7 @@
 import type { PlaceId } from "./city.ts";
 
 export interface CityEvent {
-  type: "repaired" | "failed" | "restored";
+  type: "repaired" | "hid" | "caught" | "failed" | "restored";
   day: number;
   place: PlaceId;
 }

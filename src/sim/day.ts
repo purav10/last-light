@@ -1,7 +1,7 @@
 import { MAX_WEAR, type City } from "./city.ts";
 import type { CityEvent } from "./events.ts";
 import { failWornPlaces, isWorking, restorePlaces } from "./failure.ts";
-import { collectFunding, runManagers } from "./managers.ts";
+import { collectFunding, runAudits, runManagers } from "./managers.ts";
 import { nextRandom } from "./random.ts";
 
 export const LAST_DAY = 30;
@@ -20,10 +20,11 @@ export function passDay(city: City): CityEvent[] {
   const restored = restorePlaces(city);
   wearDown(city);
   collectFunding(city);
-  const repaired = runManagers(city);
+  const managed = runManagers(city);
+  const caught = runAudits(city);
   const failed = failWornPlaces(city);
   city.score += city.places.filter((place) => isWorking(city, place.id)).length;
-  return [...restored, ...repaired, ...failed];
+  return [...restored, ...managed, ...caught, ...failed];
 }
 
 function wearDown(city: City): void {

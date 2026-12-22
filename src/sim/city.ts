@@ -28,10 +28,14 @@ export interface Place {
   trueWear: number;
   reportedWear: number;
   darkDays: number;
+  /** Days a manager stays honest after being caught. */
+  honestDays: number;
 }
 
 export interface Controls {
   repairPay: number;
+  reportBonus: number;
+  audits: number;
 }
 
 export interface City {
@@ -51,7 +55,7 @@ export function createCity(seed: number): City {
   const places = PLACES.map(({ id }): Place => {
     const wear = randomInt(random, 22, 48);
     const manager = TEMPERAMENTS[randomInt(random, 0, TEMPERAMENTS.length - 1)] ?? TEMPERAMENTS[0];
-    return { id, manager, trueWear: wear, reportedWear: wear, darkDays: 0 };
+    return { id, manager, trueWear: wear, reportedWear: wear, darkDays: 0, honestDays: 0 };
   });
-  return { day: 0, money: STARTING_MONEY, score: 0, controls: { repairPay: 0 }, places, random };
+  return { day: 0, money: STARTING_MONEY, score: 0, controls: { repairPay: 0, reportBonus: 0, audits: 0 }, places, random };
 }
