@@ -18,6 +18,7 @@ import { PlaceSign } from "./PlaceSign.tsx";
 import { Spot } from "./Spot.tsx";
 import { Storm } from "./Storm.tsx";
 import { thoughtFor } from "./thoughts.ts";
+import { Villagers } from "./Villagers.tsx";
 
 interface Props {
   city: City;
@@ -55,6 +56,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
   const speech = useRef<HTMLDivElement>(null);
   const failed = today.filter(({ type }) => type === "failed").map(({ place }) => place);
   const stopped = PLACES.filter(({ id }) => !isWorking(city, id)).map(({ name }) => name);
+  const working = Object.fromEntries(PLACES.map(({ id }) => [id, isWorking(city, id)])) as Record<PlaceId, boolean>;
   const thought = useMemo(() => thoughtFor(city, today, decisions), [city, today, decisions]);
   const visited = today.find(didVisit);
   const storm = today.some(({ type }) => type === "storm") ? city.storms.find(({ day }) => day === city.day) : stormAhead(city);
@@ -90,6 +92,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
                 </group>
               );
             })}
+            <Villagers working={working} rate={Math.min(rate, 2)} calm={calm} />
             <Mayor place={city.visit ?? visited?.place ?? null} visiting={!city.visit && visited !== undefined} calm={calm} />
             {storm && <Storm key={storm.day} place={storm.place} daysAway={storm.day - city.day} time={time} rate={rate} calm={calm} />}
           </Shaken>
