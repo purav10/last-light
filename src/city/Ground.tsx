@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { BufferGeometry, CatmullRomCurve3, CircleGeometry, Float32BufferAttribute, Vector3, type MeshStandardMaterial } from "three";
 import { PLACES } from "../sim/city.ts";
-import { onScreen, PLAZA, POSITIONS, type Point } from "./layout.ts";
+import { onScreen, PLAZA, POSITIONS, roadTo, type Point } from "./layout.ts";
 import { useProp, useTone, type Prop } from "./models.ts";
 
 export const MEADOW = "#cfd8a4";
@@ -54,17 +54,10 @@ function patch(radius: number, seed: number): BufferGeometry {
   return geometry;
 }
 
-const front = ([x, z]: Point): Point => [x + 0.9, z + 2.4];
-
 export function Ground() {
   const scenery = useTone("scenery");
   const { paths, patches, water, bank } = useMemo(() => {
-    const [px, pz] = PLAZA;
-    const paths = PLACES.map(({ id }, i) => {
-      const [x, z] = front(POSITIONS[id]);
-      const bend = i % 2 ? 1.1 : -1.1;
-      return ribbon([[px, pz], [(px + x) / 2 + bend, (pz + z) / 2 + bend * 0.6], [x, z]], 1.5);
-    });
+    const paths = PLACES.map(({ id }) => ribbon(roadTo(id), 1.5));
     paths.push(ribbon([PLAZA, onScreen(4.4, 5), onScreen(3.2, 12), onScreen(5, 22), onScreen(4, 80)], 1.7));
     const stream: Point[] = [onScreen(7, -40), onScreen(9, -22), onScreen(13.4, -10), onScreen(14, -3), onScreen(19, 7), onScreen(34, 16), onScreen(50, 20)];
     return {
