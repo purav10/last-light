@@ -9,7 +9,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "next typegen && tsc",
-    "watch-city": "node scripts/watch-city.ts"
+    "watch-city": "node scripts/watch-city.ts",
+    "balance": "node scripts/try-strategies.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
