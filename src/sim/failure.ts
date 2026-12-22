@@ -54,10 +54,10 @@ function damageDependents(city: City, failed: PlaceId, damage: number): void {
   }
 }
 
-export function isLit(city: City, id: PlaceId): boolean {
+export function isWorking(city: City, id: PlaceId): boolean {
   if (findPlace(city, id).darkDays > 0) return false;
   const needs = PLACES.find((info) => info.id === id)?.needs ?? [];
-  return needs.every((need) => isLit(city, need));
+  return needs.every((need) => isWorking(city, need));
 }
 
 export function findPlace(city: City, id: PlaceId): Place {

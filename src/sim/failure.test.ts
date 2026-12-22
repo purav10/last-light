@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createCity, PLACES, type City } from "./city.ts";
-import { DARK_DAYS, failureChance, failWornPlaces, findPlace, isLit, restorePlaces } from "./failure.ts";
+import { DARK_DAYS, failureChance, failWornPlaces, findPlace, isWorking, restorePlaces } from "./failure.ts";
 
 const healthyCity = (): City => {
   const city = createCity(7);
@@ -8,7 +8,7 @@ const healthyCity = (): City => {
   return city;
 };
 
-const litPlaces = (city: City) => PLACES.map(({ id }) => id).filter((id) => isLit(city, id));
+const workingPlaces = (city: City) => PLACES.map(({ id }) => id).filter((id) => isWorking(city, id));
 
 test("failure is impossible when healthy and certain when worn out", () => {
   expect(failureChance(50)).toBe(0);
@@ -20,14 +20,14 @@ test("a power failure darkens the whole city", () => {
   const city = healthyCity();
   findPlace(city, "power").trueWear = 100;
   expect(failWornPlaces(city)).toEqual([{ type: "failed", day: 0, place: "power" }]);
-  expect(litPlaces(city)).toEqual([]);
+  expect(workingPlaces(city)).toEqual([]);
 });
 
 test("a water failure leaves power and trams running", () => {
   const city = healthyCity();
   findPlace(city, "water").trueWear = 100;
   failWornPlaces(city);
-  expect(litPlaces(city)).toEqual(["power", "trams"]);
+  expect(workingPlaces(city)).toEqual(["power", "trams"]);
 });
 
 test("a hidden failure hurts dependents more than an honest one", () => {
@@ -46,5 +46,5 @@ test("a failed place comes back after its dark days", () => {
   failWornPlaces(city);
   for (let day = 1; day < DARK_DAYS; day++) expect(restorePlaces(city)).toEqual([]);
   expect(restorePlaces(city)).toEqual([{ type: "restored", day: 0, place: "trams" }]);
-  expect(isLit(city, "trams")).toBe(true);
+  expect(isWorking(city, "trams")).toBe(true);
 });
