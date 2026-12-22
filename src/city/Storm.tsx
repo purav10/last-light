@@ -3,7 +3,6 @@ import { useMemo, useRef, type RefObject } from "react";
 import { MathUtils, type Group } from "three";
 import type { PlaceId } from "../sim/city.ts";
 import { onScreen, POSITIONS } from "./layout.ts";
-import { paint } from "./shapes.tsx";
 
 const DROPS = 26;
 const PUFFS = [[0, 0.35, 0, 1.45], [1.5, 0, -0.9, 1.05], [-1.4, 0, 0.9, 1.1], [0.9, -0.05, 0.9, 1], [-0.8, 0, -0.9, 0.95], [2.4, -0.2, -1.8, 0.6], [-2.3, -0.2, 1.8, 0.65]] as const;
@@ -27,7 +26,7 @@ export function Storm({ place, daysAway, time, rate, calm }: {
     const delta = Math.min(frame, 0.1);
     clock.current += calm ? 0 : delta * Math.min(1, rate);
     away.current = MathUtils.damp(away.current, daysAway, 1.6, delta);
-    const [dx, dz] = onScreen(away.current * 2.2, 2.4 - away.current * 0.4);
+    const [dx, dz] = onScreen(away.current * 1.3, 2.4 - away.current * 2);
     cloud.current?.position.set(x + dx, height + Math.sin(clock.current * 0.9) * 0.15, z + dz);
     if (!rain.current) return;
     rain.current.visible = daysAway === 0 && time.current < 3.4;
@@ -39,8 +38,9 @@ export function Storm({ place, daysAway, time, rate, calm }: {
   return (
     <group ref={cloud}>
       {PUFFS.map(([px, py, pz, size], i) => (
-        <mesh key={i} position={[px, py, pz]} scale={[size, size * 0.72, size]} material={paint("#8b98aa")} castShadow>
+        <mesh key={i} position={[px, py, pz]} scale={[size, size * 0.72, size]} castShadow>
           <icosahedronGeometry args={[1, 2]} />
+          <meshStandardMaterial color="#8b98aa" roughness={1} transparent opacity={daysAway > 0 ? 0.55 : 0.92} />
         </mesh>
       ))}
       <group ref={rain} visible={false}>
