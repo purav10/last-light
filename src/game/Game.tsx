@@ -1,24 +1,31 @@
 "use client";
 
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import { CityView } from "../city/CityView.tsx";
 import { ControlPanel } from "./ControlPanel.tsx";
 import { EndCard } from "./EndCard.tsx";
 import { newGame, seedForDate, updateGame } from "./game-state.ts";
 import { HeadlineCard } from "./HeadlineCard.tsx";
+import { Purse } from "./Purse.tsx";
 import { ReportPanel } from "./ReportPanel.tsx";
+import { SunPath } from "./SunPath.tsx";
 import { Timeline } from "./Timeline.tsx";
+import { TitleCard } from "./TitleCard.tsx";
+import { VisitCard } from "./VisitCard.tsx";
 
 const DAY_LENGTH_MS = 6000;
 const TICK_MS = 50;
 const HEADLINE_MS = 4200;
 const SLOW_MOTION = 0.12;
+const EVENING_FROM = 26;
 
 export function Game() {
   const [game, dispatch] = useReducer(updateGame, null, () => newGame(seedForDate(new Date())));
   const [speed, setSpeed] = useState(1);
   const [round, setRound] = useState(0);
+  const [intro, setIntro] = useState(true);
   const elapsed = useRef(0);
+  const [dockHeight, setDockHeight] = useState(0);
   const { city, phase, headline } = game;
   const running = phase === "playing" && !headline;
 
@@ -57,39 +64,52 @@ export function Game() {
     return () => document.removeEventListener("visibilitychange", pauseWhenHidden);
   }, []);
 
+  const news = headline && ["failed", "caught", "hid"].map((type) => game.today.find((event) => event.type === type)).find(Boolean);
+
+  const measureDock = useCallback((dock: HTMLDivElement | null) => {
+    if (!dock) return;
+    const observer = new ResizeObserver(() => setDockHeight(dock.offsetHeight));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <main className="game">
-      <header className="masthead">
-        <h1>Last Light</h1>
-        <dl>
-          <div><dt>Gold</dt><dd>{Math.floor(city.money)}</dd></div>
-          <div><dt>Score</dt><dd>{city.score}</dd></div>
-        </dl>
-      </header>
-      <ControlPanel
-        controls={city.controls}
-        disabled={phase === "over"}
-        onChange={(control, level) => dispatch({ type: "setControl", control, level })}
-      />
+    <main className="game" style={{ "--dock": `${dockHeight}px` } as CSSProperties} data-news={headline !== null && phase !== "over"} data-evening={city.day >= EVENING_FROM}>
       <CityView
         key={round}
         city={city}
         today={game.today}
         rate={phase === "paused" ? 0 : headline ? SLOW_MOTION : phase === "playing" ? speed : 1}
+        intro={intro}
+        covered={dockHeight}
+        focus={phase === "over" ? null : news?.place}
+        canVisit={!intro && phase !== "over"}
+        onVisit={(place) => dispatch({ type: "visit", place })}
       />
-      {headline && phase !== "over" && (
-        <HeadlineCard headline={headline} day={city.day} onClose={() => dispatch({ type: "closeHeadline" })} />
+      {intro ? <TitleCard onBegin={() => setIntro(false)} /> : (
+        <>
+          <header className="sky">
+            <h1>Last Light</h1>
+            <SunPath day={city.day} history={game.history} />
+            <Purse city={city} />
+          </header>
+          <ReportPanel history={game.history} />
+          {headline && phase !== "over" && (
+            <HeadlineCard headline={headline} day={city.day} onClose={() => dispatch({ type: "closeHeadline" })} />
+          )}
+          {phase === "over" ? <EndCard city={city} seed={game.seed} onRestart={restart} /> : (
+            <div className="dock" ref={measureDock}>
+              <ControlPanel
+                controls={city.controls}
+                disabled={false}
+                onChange={(control, level) => dispatch({ type: "setControl", control, level })}
+              />
+              <VisitCard city={city} today={game.today} />
+              <Timeline phase={phase} speed={speed} onSpeed={setSpeed} onToggle={toggle} />
+            </div>
+          )}
+        </>
       )}
-      <ReportPanel city={city} history={game.history} />
-      <Timeline
-        day={city.day}
-        phase={phase}
-        speed={speed}
-        history={game.history}
-        onSpeed={setSpeed}
-        onToggle={toggle}
-      />
-      {phase === "over" && <EndCard city={city} onRestart={restart} />}
     </main>
   );
 }

@@ -1,47 +1,26 @@
-import { PLACES, type City, type PlaceId } from "../sim/city.ts";
+import { PLACES, type PlaceId } from "../sim/city.ts";
 import type { CityEvent } from "../sim/events.ts";
-import { findPlace, isWorking } from "../sim/failure.ts";
 
 const nameOf = (id: PlaceId) => PLACES.find((place) => place.id === id)?.name ?? id;
 
-const NEWS: Record<CityEvent["type"], string> = {
-  storm: "Hit by a storm.",
-  visited: "The mayor came by.",
-  repaired: "Repairs finished.",
-  hid: "Everything is in good order.",
-  caught: "Auditors found hidden damage!",
-  failed: "Broken down.",
-  restored: "Running again.",
+const NEWS: Partial<Record<CityEvent["type"], string>> = {
+  storm: "was hit by the storm",
+  caught: "was caught lying",
+  failed: "broke down",
+  restored: "is running again",
 };
 
-export function ReportPanel({ city, history }: { city: City; history: CityEvent[] }) {
-  const news = history.slice(-7).reverse();
+/** Only the news worth remembering. Everything else can be seen in the village. */
+export function ReportPanel({ history }: { history: CityEvent[] }) {
+  const news = history.filter(({ type }) => NEWS[type]).slice(-3).reverse();
+  if (news.length === 0) return null;
   return (
-    <section className="panel reports" aria-labelledby="reports-title">
-      <h2 id="reports-title">What they tell you</h2>
-      <ul className="conditions">
-        {PLACES.map(({ id, name }) => {
-          const place = findPlace(city, id);
-          const condition = Math.round(100 - place.reportedWear);
-          const status = place.darkDays > 0 ? "Broken" : isWorking(city, id) ? `${condition}%` : "Cut off";
-          return (
-            <li key={id} data-down={!isWorking(city, id)}>
-              <span>{name}</span>
-              <strong>{status}</strong>
-              <i style={{ transform: `scaleX(${place.darkDays > 0 ? 0 : condition / 100})` }} />
-            </li>
-          );
-        })}
-      </ul>
-      <ol className="news">
-        {news.length === 0 && <li><p>Set your three controls, then start the first day.</p></li>}
-        {news.map((event) => (
-          <li key={`${event.day}-${event.place}-${event.type}`} data-type={event.type === "hid" ? "repaired" : event.type}>
-            <time>Day {event.day}</time>
-            <p><b>{nameOf(event.place)}</b> {NEWS[event.type]}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <ol className="news" aria-label="News">
+      {news.map((event) => (
+        <li key={`${event.day}-${event.place}-${event.type}`} data-type={event.type}>
+          <time>Day {event.day}</time> {nameOf(event.place)} {NEWS[event.type]}
+        </li>
+      ))}
+    </ol>
   );
 }
