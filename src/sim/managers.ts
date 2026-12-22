@@ -8,12 +8,14 @@ const TRAITS: Record<Temperament, { care: number; greed: number }> = {
   survivor: { care: 0.8, greed: 1 },
 };
 
-const BASE_FUNDING = 10;
-const FUNDING_PER_PLACE = 12;
+export const PAYDAY_EVERY = 5;
+const BASE_FUNDING = 8;
+const FUNDING_PER_PLACE = 22;
 const UNFUNDED_WEAR = 75;
 
-const PARTS_COST = 11;
-const REPAIR_AMOUNT = 12;
+const PARTS_COST = 9;
+const COST_PER_PAY = 1.5;
+const REPAIR_AMOUNT = 18;
 const LOWEST_WEAR = 4;
 const WEAR_MOVED_ELSEWHERE = 2.5;
 const EFFORT = 1.35;
@@ -28,16 +30,22 @@ const BONUS_COST = 0.6;
 const BONUS_PULL = 0.7;
 const HABIT_PER_LIE = 0.15;
 
+export function daysToPayday(city: City): number {
+  return PAYDAY_EVERY - (city.day % PAYDAY_EVERY);
+}
+
+/** The king pays for what the reports say, not for what is true. */
 export function collectFunding(city: City): void {
-  city.money += BASE_FUNDING;
+  if (city.day % PAYDAY_EVERY !== 0) return;
+  let daily = BASE_FUNDING;
   for (const place of city.places) {
-    if (place.darkDays > 0) continue;
-    city.money += FUNDING_PER_PLACE * Math.max(0, 1 - place.reportedWear / UNFUNDED_WEAR);
+    if (place.darkDays === 0) daily += FUNDING_PER_PLACE * Math.max(0, 1 - place.reportedWear / UNFUNDED_WEAR);
   }
+  city.money += daily * PAYDAY_EVERY;
 }
 
 export function repairCost(repairPay: number): number {
-  return PARTS_COST + repairPay;
+  return PARTS_COST + repairPay * COST_PER_PAY;
 }
 
 export function repairWish(place: Place, repairPay: number, usualPay: number): number {

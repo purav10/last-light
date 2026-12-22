@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createCity, type City, type Place } from "./city.ts";
-import { collectFunding, hideWish, repairCost, repairWish, runManagers } from "./managers.ts";
+import { collectFunding, daysToPayday, hideWish, repairCost, repairWish, runManagers } from "./managers.ts";
 
 const wornCity = (): City => {
   const city = createCity(7);
@@ -11,10 +11,11 @@ const wornCity = (): City => {
 
 const totalWear = (city: City) => city.places.reduce((sum, place) => sum + place.trueWear, 0);
 
-test("the council pays more when reports look better", () => {
+test("the king pays more when reports look better", () => {
   const good = wornCity();
   const bad = wornCity();
   for (const place of good.places) place.reportedWear = 10;
+  good.day = bad.day = 5;
   collectFunding(good);
   collectFunding(bad);
   expect(good.money).toBeGreaterThan(bad.money);
@@ -81,4 +82,15 @@ test("lying becomes a habit that outlives the bonus", () => {
   const place = city.places[0]!;
   place.reportedWear = 60;
   expect(hideWish(place, 0)).toBeGreaterThan(0);
+});
+
+test("gold arrives only every fifth day", () => {
+  const city = wornCity();
+  const paid = [1, 4, 5, 6, 10].filter((day) => {
+    const before = city.money;
+    collectFunding(Object.assign(city, { day }));
+    return city.money > before;
+  });
+  expect(paid).toEqual([5, 10]);
+  expect(daysToPayday({ ...city, day: 3 })).toBe(2);
 });

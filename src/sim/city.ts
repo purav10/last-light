@@ -39,6 +39,11 @@ export interface Controls {
   reportBonus: number;
 }
 
+export interface Storm {
+  day: number;
+  place: PlaceId;
+}
+
 export interface City {
   day: number;
   money: number;
@@ -49,11 +54,13 @@ export interface City {
   /** The repair pay people have come to expect. */
   usualPay: number;
   places: Place[];
+  storms: Storm[];
   random: Random;
 }
 
 export const STARTING_MONEY = 60;
 export const MAX_WEAR = 100;
+const STORM_DAYS = [7, 14, 21, 27];
 
 export function createCity(seed: number): City {
   const random = createRandom(seed);
@@ -62,5 +69,9 @@ export function createCity(seed: number): City {
     const manager = TEMPERAMENTS[randomInt(random, 0, TEMPERAMENTS.length - 1)] ?? TEMPERAMENTS[0];
     return { id, manager, trueWear: wear, reportedWear: wear, darkDays: 0, honestDays: 0, habit: 0 };
   });
-  return { day: 0, money: STARTING_MONEY, score: 0, controls: { repairPay: 0, reportBonus: 0 }, visit: null, usualPay: 1, places, random };
+  const storms = STORM_DAYS.map((day): Storm => ({
+    day: day + randomInt(random, -1, 1),
+    place: PLACES[randomInt(random, 0, PLACES.length - 1)]!.id,
+  }));
+  return { day: 0, money: STARTING_MONEY, score: 0, controls: { repairPay: 0, reportBonus: 0 }, visit: null, usualPay: 1, places, storms, random };
 }
