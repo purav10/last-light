@@ -93,3 +93,7 @@ ul, ol { list-style: none; padding: 0; }
   .speeds button { padding: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.sign { position: absolute; top: 0; left: 0; padding: 3px 9px; border-radius: 3px; background: var(--night); color: var(--paper); font-size: 14px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+.sign[data-state="cut-off"] { color: #a9a6c0; }
+.sign[data-state="broken"] { background: var(--rust); }
