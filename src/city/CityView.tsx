@@ -1,13 +1,14 @@
 import { OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Suspense, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Color, MathUtils, Vector3, type DirectionalLight, type Group, type HemisphereLight, type OrthographicCamera as Ortho } from "three";
 import { LAST_DAY } from "../sim/day.ts";
 import { PLACES, type City, type PlaceId } from "../sim/city.ts";
 import type { CityEvent } from "../sim/events.ts";
+import type { Decision } from "../sim/managers.ts";
 import { findPlace, isWorking } from "../sim/failure.ts";
 import { stormAhead } from "../sim/storms.ts";
-import { actFor } from "./acts.ts";
+import { actFor, targetFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
 import { Ground } from "./Ground.tsx";
 import { LABEL_SPOT, onScreen, POSITIONS, REST, WORK } from "./layout.ts";
@@ -21,6 +22,10 @@ import { thoughtFor } from "./thoughts.ts";
 interface Props {
   city: City;
   today: CityEvent[];
+  /** What the managers weighed up today. */
+  decisions: Decision[];
+  /** What they would do tomorrow if every report were true. */
+  plans: Decision[];
   rate: number;
   /** Shows only the village, without signs, behind the title. */
   intro?: boolean;
@@ -29,6 +34,8 @@ interface Props {
   /** Height of the controls covering the bottom of the view, in pixels. */
   covered?: number;
   canVisit?: boolean;
+  pointed?: PlaceId | null;
+  onPoint?: (place: PlaceId | null) => void;
   onVisit?: (place: PlaceId) => void;
 }
 
@@ -41,21 +48,20 @@ const watchMotion = (onChange: () => void) => {
 
 const didVisit = ({ type }: CityEvent) => type === "visited" || type === "caught";
 
-export function CityView({ city, today, rate, intro = false, focus = null, covered = 0, canVisit = false, onVisit }: Props) {
+export function CityView({ city, today, decisions, plans, rate, intro = false, focus = null, covered = 0, canVisit = false, pointed = null, onPoint, onVisit }: Props) {
   const calm = useSyncExternalStore(watchMotion, () => motionQuery().matches);
   const time = useRef(0);
   const signs = useRef<HTMLDivElement>(null);
   const speech = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState<PlaceId | null>(null);
   const failed = today.filter(({ type }) => type === "failed").map(({ place }) => place);
   const stopped = PLACES.filter(({ id }) => !isWorking(city, id)).map(({ name }) => name);
-  const thought = useMemo(() => thoughtFor(city, today), [city, today]);
+  const thought = useMemo(() => thoughtFor(city, today, decisions), [city, today, decisions]);
   const visited = today.find(didVisit);
   const storm = today.some(({ type }) => type === "storm") ? city.storms.find(({ day }) => day === city.day) : stormAhead(city);
   const choose = (id: PlaceId) => canVisit && onVisit?.(id);
 
   return (
-    <div className="city" data-pointing={canVisit && hovered !== null}>
+    <div className="city" data-pointing={canVisit && pointed !== null}>
       <Canvas flat shadows="percentage" dpr={[1, 1.5]} role="img"
         aria-label={stopped.length ? `The village. Stopped: ${stopped.join(", ")}.` : "The village. Everything is working."}>
         <DayClock day={city.day} rate={rate} time={time} />
@@ -73,14 +79,14 @@ export function CityView({ city, today, rate, intro = false, focus = null, cover
                 <group key={id}>
                   <group
                     onClick={() => choose(id)}
-                    onPointerOver={(event) => { event.stopPropagation(); setHovered(id); }}
-                    onPointerOut={() => setHovered((now) => (now === id ? null : now))}
+                    onPointerOver={(event) => { event.stopPropagation(); onPoint?.(id); }}
+                    onPointerOut={() => onPoint?.(null)}
                   >
                     <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
-                      justFailed={failed.includes(id)} time={time} rate={rate} calm={calm} />
+                      justFailed={failed.includes(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} />
                   </group>
-                  <Manager place={place} act={act} time={time} rate={rate} calm={calm} />
-                  <Spot place={id} chosen={city.visit === id} hinted={canVisit && hovered === id} calm={calm} />
+                  <Manager place={place} act={act} target={targetFor(place, today)} time={time} rate={rate} calm={calm} />
+                  <Spot place={id} chosen={city.visit === id} hinted={canVisit && pointed === id} calm={calm} />
                 </group>
               );
             })}
@@ -92,8 +98,8 @@ export function CityView({ city, today, rate, intro = false, focus = null, cover
       <div ref={signs} className="signs" data-hidden={intro} inert={intro}>
         {PLACES.map(({ id }) => (
           <div key={id} className="marker">
-            <PlaceSign id={id} city={city} today={today} hovered={hovered === id} disabled={!canVisit}
-              onHover={(on) => setHovered(on ? id : null)} onVisit={() => choose(id)} />
+            <PlaceSign id={id} city={city} today={today} plan={plans.find(({ place }) => place.id === id)?.chosen.move} hovered={pointed === id} disabled={!canVisit}
+              onHover={(on) => onPoint?.(on ? id : null)} onVisit={() => choose(id)} />
             {isWorking(city, id) && city.day > 0 && <b key={city.day} className="point" aria-hidden>+1</b>}
           </div>
         ))}

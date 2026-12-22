@@ -8,6 +8,7 @@ import { Banner } from "./Banner.tsx";
 import { Fire } from "./Fire.tsx";
 import { POSITIONS } from "./layout.ts";
 import { useProp, useTone, type Prop } from "./models.ts";
+import { Planks } from "./Planks.tsx";
 import type { Vector } from "./shapes.tsx";
 import { Burst, Smoke } from "./Smoke.tsx";
 
@@ -60,6 +61,7 @@ interface Props {
   act: Act;
   working: boolean;
   justFailed: boolean;
+  loosened: boolean;
   time: RefObject<number>;
   rate: number;
   calm: boolean;
@@ -70,7 +72,7 @@ function springUp(t: number): number {
   return t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.6) * Math.exp(-5.5 * t);
 }
 
-export function Building({ place, day, act, working, justFailed, time, rate, calm }: Props) {
+export function Building({ place, day, act, working, justFailed, loosened, time, rate, calm }: Props) {
   const body = useRef<Group>(null);
   const intact = useRef<Group>(null);
   const ruin = useRef<Group>(null);
@@ -95,7 +97,8 @@ export function Building({ place, day, act, working, justFailed, time, rate, cal
     const { work, end } = timingFor(act, id);
     const t = time.current;
     const repairing = act === "repair" && t > work - 0.3 && t < end;
-    const hit = repairing && !calm ? Math.max(0, 1 - ((t * 1.27) % 1) * 5) : 0;
+    const hammering = repairing || ((act === "patch" || act === "sabotage") && t > work && t < end);
+    const hit = hammering && !calm ? Math.max(0, 1 - ((t * 1.27) % 1) * 5) : 0;
     const rumble = justFailed && !calm && t < 0.8 ? (0.8 - t) * Math.sin(t * 60) * 0.14 : 0;
     const rise = calm ? 1 : springUp((age.current - 0.1 - RISE_ORDER.indexOf(id) * 0.12) / 0.9);
 
@@ -126,6 +129,7 @@ export function Building({ place, day, act, working, justFailed, time, rate, cal
         <group ref={ruin} visible={false}><Ruin id={id} tint={tint} /></group>
         <group ref={scaffold} visible={false}><Scaffold tint={tint} /></group>
         <Banner hidden={place.trueWear - place.reportedWear} fallen={broken || act === "caught"} />
+        <Planks patched={!broken && place.looseOn.length > 0} falling={loosened} time={time} calm={calm} />
       </group>
       {FIRES[id].map((at, i) => (
         <Fire key={i} at={at} strength={i === 0 ? heat : Math.max(0, heat * 1.6 - 0.6)} rate={rate} calm={calm} />

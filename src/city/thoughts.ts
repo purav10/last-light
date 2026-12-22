@@ -1,47 +1,47 @@
-import { PLACES, type City, type Place, type PlaceId, type Temperament } from "../sim/city.ts";
-import type { CityEvent } from "../sim/events.ts";
-import { repairCost } from "../sim/managers.ts";
+import { PLACES, type City, type PlaceId, type Temperament } from "../sim/city.ts";
+import type { CityEvent, Move } from "../sim/events.ts";
+import type { Decision } from "../sim/managers.ts";
+import { REPAIR } from "../sim/moves.ts";
 import { actFor, type Act } from "./acts.ts";
 
-const LINES: Record<Exclude<Act, "idle" | "panic">, Record<Temperament, string>> = {
-  hide: {
-    keeper: "Just until I can fix it properly.",
-    operator: "A little magic is cheaper than bricks.",
-    survivor: "Nobody needs to know.",
-  },
-  repair: {
-    keeper: "I can't leave it like this.",
-    operator: "You're paying? I'm fixing.",
-    survivor: "If this breaks, they'll blame me.",
-  },
-  caught: {
-    keeper: "I was going to tell you!",
-    operator: "Define “fine”.",
-    survivor: "It was like that when I got here!",
-  },
+const CAUGHT: Record<Temperament, string> = {
+  keeper: "I was going to tell you!",
+  operator: "Define “fine”.",
+  survivor: "It was like that when I got here!",
 };
+
+const SHORT: Record<Move, string> = {
+  idle: "Do nothing", repair: "Mend it", patch: "Patch it", paint: "Paint it", steal: "Steal beams", sabotage: "Break it", help: "Help out",
+};
+
+const INTERESTING: Act[] = ["sabotage", "steal", "hide", "scared", "patch", "help"];
+const NEGLECTED_FROM = 55;
 
 export interface Thought {
   place: PlaceId;
   text: string;
 }
 
-/** Picks the single most interesting thought of the day, so bubbles never crowd the city. */
-export function thoughtFor(city: City, today: CityEvent[]): Thought | null {
+/** Picks one manager a day and shows their real sum, so bubbles never crowd the village. */
+export function thoughtFor(city: City, today: CityEvent[], decisions: Decision[]): Thought | null {
   const start = city.day % PLACES.length;
   const places = [...city.places.slice(start), ...city.places.slice(0, start)];
-  for (const act of ["caught", "hide"] as const) {
-    const place = places.find((candidate) => actFor(candidate, today) === act);
-    if (place) return { place: place.id, text: LINES[act][place.manager] };
-  }
-  const neglected = places.find((place) => actFor(place, today) === "idle" && place.trueWear > 55);
-  if (neglected) return { place: neglected.id, text: complaint(neglected, city) };
-  const repairing = places.find((place) => actFor(place, today) === "repair");
-  return repairing ? { place: repairing.id, text: LINES.repair[repairing.manager] } : null;
+  const caught = places.find((place) => actFor(place, today) === "caught");
+  if (caught) return { place: caught.id, text: CAUGHT[caught.manager] };
+
+  const doing = (act: Act) => places.find((place) => actFor(place, today) === act);
+  const neglected = places.find((place) => actFor(place, today) === "idle" && place.trueWear > NEGLECTED_FROM);
+  const speaker = INTERESTING.map(doing).find(Boolean) ?? neglected ?? doing("repair");
+  const decision = decisions.find(({ place }) => place.id === speaker?.id);
+  if (!speaker || !decision) return null;
+  if (speaker === neglected && city.money < REPAIR.parts + city.controls.repairPay) return { place: speaker.id, text: "There's no gold for parts." };
+  return { place: speaker.id, text: sumOf(decision) };
 }
 
-function complaint(place: Place, city: City): string {
-  if (city.money < repairCost(city.controls.repairPay)) return "There's no gold for parts.";
-  if (city.controls.repairPay > 0 && city.usualPay > city.controls.repairPay * 0.85) return "That pay used to feel generous.";
-  return place.manager === "keeper" ? "I'll get to it tomorrow." : "I'm not paid enough for this.";
+function sumOf({ options, chosen }: Decision): string {
+  const honest: Move = chosen.move === "repair" ? "idle" : "repair";
+  const other = options.find(({ move }) => move === honest && move !== chosen.move)
+    ?? options.filter((option) => option !== chosen && option.move !== chosen.move).sort((a, b) => b.coins - a.coins)[0];
+  const tell = (option: { move: Move; coins: number }) => `${SHORT[option.move]}: ${String(option.coins).replace("-", "−")}`;
+  return other ? `${tell(other)}. ${tell(chosen)}.` : `${tell(chosen)}.`;
 }
