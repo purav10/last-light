@@ -8,8 +8,8 @@ export function EndCard({ city, onRestart }: { city: City; onRestart: (another: 
       <p className="score"><strong>{city.score}</strong> of {LAST_DAY * PLACES.length}</p>
       <p>One point for every place that was working, every day.</p>
       <div>
-        <button className="primary" autoFocus onClick={() => onRestart(false)}>Play this city again</button>
-        <button onClick={() => onRestart(true)}>Try another city</button>
+        <button className="primary" autoFocus onClick={() => onRestart(false)}>Play this village again</button>
+        <button onClick={() => onRestart(true)}>Try another village</button>
       </div>
     </section>
   );

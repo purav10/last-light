@@ -62,7 +62,7 @@ export function Game() {
       <header className="masthead">
         <h1>Last Light</h1>
         <dl>
-          <div><dt>Money</dt><dd>{Math.floor(city.money)}</dd></div>
+          <div><dt>Gold</dt><dd>{Math.floor(city.money)}</dd></div>
           <div><dt>Score</dt><dd>{city.score}</dd></div>
         </dl>
       </header>
