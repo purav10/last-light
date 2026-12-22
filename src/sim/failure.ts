@@ -1,9 +1,6 @@
 import { MAX_WEAR, PLACES, type City, type Place, type PlaceId } from "./city.ts";
+import type { CityEvent } from "./events.ts";
 import { nextRandom } from "./random.ts";
-
-export type CityEvent =
-  | { type: "failed"; day: number; place: PlaceId }
-  | { type: "restored"; day: number; place: PlaceId };
 
 export const DARK_DAYS = 4;
 export const RESTORED_WEAR = 50;

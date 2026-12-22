@@ -30,10 +30,15 @@ export interface Place {
   darkDays: number;
 }
 
+export interface Controls {
+  repairPay: number;
+}
+
 export interface City {
   day: number;
   money: number;
   score: number;
+  controls: Controls;
   places: Place[];
   random: Random;
 }
@@ -48,5 +53,5 @@ export function createCity(seed: number): City {
     const manager = TEMPERAMENTS[randomInt(random, 0, TEMPERAMENTS.length - 1)] ?? TEMPERAMENTS[0];
     return { id, manager, trueWear: wear, reportedWear: wear, darkDays: 0 };
   });
-  return { day: 0, money: STARTING_MONEY, score: 0, places, random };
+  return { day: 0, money: STARTING_MONEY, score: 0, controls: { repairPay: 0 }, places, random };
 }

@@ -14,7 +14,10 @@ test("the same seed plays out in exactly the same way", () => {
 
 test("every place wears down on the first day", () => {
   const before = createCity(7);
-  play(7, 1).city.places.forEach((place, i) => {
+  const city = createCity(7);
+  city.money = -1000;
+  passDay(city);
+  city.places.forEach((place, i) => {
     expect(place.trueWear).toBeGreaterThan(before.places[i]!.trueWear);
   });
 });
