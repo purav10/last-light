@@ -78,13 +78,13 @@ export function Manager({ place, act, time, rate, calm }: Props) {
     }
 
     performance.current = calm ? { ...next, speed: 0.4 } : next;
-    root.current.position.set(x + px, 0.1, z + pz);
+    root.current.position.set(x + px, 0.03, z + pz);
     const turn = Math.atan2(Math.sin(facing - root.current.rotation.y), Math.cos(facing - root.current.rotation.y));
     root.current.rotation.y += turn * (1 - Math.exp(-delta * 14));
   });
 
   return (
-    <group ref={root} scale={0.95}>
+    <group ref={root} scale={1.2}>
       <Character hero={hero} performance={performance} holding={act === "repair" ? <Hammer /> : undefined} />
     </group>
   );

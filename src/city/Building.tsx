@@ -7,7 +7,7 @@ import { timingFor, type Act } from "./acts.ts";
 import { Banner } from "./Banner.tsx";
 import { Fire } from "./Fire.tsx";
 import { POSITIONS } from "./layout.ts";
-import { useProp, useTint, type Prop } from "./models.ts";
+import { useProp, useTone, type Prop } from "./models.ts";
 import type { Vector } from "./shapes.tsx";
 import { Burst, Smoke } from "./Smoke.tsx";
 
@@ -17,8 +17,8 @@ const BLAZING_AT = 90;
 const RISE_ORDER: PlaceId[] = ["market", "windmill", "homes", "watermill", "infirmary"];
 
 const FRESH = new Color("#ffffff");
-const WORN = new Color("#a3918a");
-const STOPPED = new Color("#6f7391");
+const WORN = new Color("#b39a8c");
+const STOPPED = new Color("#8b8d99");
 
 interface Part {
   model: Prop;
@@ -30,16 +30,13 @@ interface Part {
 const PARTS: Record<PlaceId, Part[]> = {
   windmill: [
     { model: "windmill", at: [0, 0, -0.5], scale: 4 },
-    { model: "crate", at: [-2, 0, 0.6], scale: 3.2, turn: 0.4 },
   ],
   watermill: [
     { model: "watermill", at: [-0.2, 1.1, -0.9], scale: 3.7 },
-    { model: "barrel", at: [2.2, 0, 0.3], scale: 3.4 },
   ],
   market: [{ model: "market", at: [0, 0, -0.5], scale: 2.7 }],
   infirmary: [
     { model: "infirmary", at: [0, 0, -0.6], scale: 3.5 },
-    { model: "well", at: [-2.1, 0, 0.9], scale: 1.7 },
   ],
   homes: [
     { model: "home_b", at: [-1.5, 0, -1.4], scale: 2.7, turn: 0.15 },
@@ -81,7 +78,7 @@ export function Building({ place, day, act, working, justFailed, time, rate, cal
   const lamp = useRef<PointLight>(null);
   const age = useRef(calm ? 9 : 0);
   const collapse = useRef(0);
-  const tint = useTint();
+  const tint = useTone("building");
   const { id } = place;
   const broken = place.darkDays > 0;
   const heat = broken ? 0 : MathUtils.clamp((place.trueWear - BURNING_FROM) / (BLAZING_AT - BURNING_FROM), 0, 1);
@@ -92,7 +89,7 @@ export function Building({ place, day, act, working, justFailed, time, rate, cal
     const wear = MathUtils.clamp((place.trueWear - WORN_FROM) / 40, 0, 1);
     const target = working ? FRESH : STOPPED;
     tint.color.lerp(target.clone().lerp(WORN, working ? wear : 0), 1 - Math.exp(-delta * 5));
-    if (lamp.current) lamp.current.intensity = MathUtils.damp(lamp.current.intensity, working ? 1 + (day / LAST_DAY) * 9 : 0, 6, delta);
+    if (lamp.current) lamp.current.intensity = MathUtils.damp(lamp.current.intensity, working ? Math.max(0, day / LAST_DAY - 0.55) * 20 : 0, 6, delta);
 
     collapse.current = MathUtils.damp(collapse.current, broken ? 1 : 0, broken ? 11 : 5, delta);
     const { work, end } = timingFor(act, id);
@@ -121,21 +118,21 @@ export function Building({ place, day, act, working, justFailed, time, rate, cal
 
   const [x, z] = POSITIONS[id];
   return (
-    <group position={[x, 0.08, z]}>
+    <group position={[x, 0.02, z]}>
       <group ref={body}>
         <group ref={intact}>
           {PARTS[id].map((part, i) => <Piece key={i} part={part} tint={tint} spin={working && !calm ? rate : 0} />)}
         </group>
-        <group ref={ruin} visible={false}><Ruin id={id} /></group>
-        <group ref={scaffold} visible={false}><Scaffold /></group>
+        <group ref={ruin} visible={false}><Ruin id={id} tint={tint} /></group>
+        <group ref={scaffold} visible={false}><Scaffold tint={tint} /></group>
         <Banner hidden={place.trueWear - place.reportedWear} fallen={broken || act === "caught"} />
       </group>
       {FIRES[id].map((at, i) => (
         <Fire key={i} at={at} strength={i === 0 ? heat : Math.max(0, heat * 1.6 - 0.6)} rate={rate} calm={calm} />
       ))}
       <pointLight ref={lamp} position={[0.6, 1.7, 2.4]} color="#ffc56b" distance={6} decay={1.6} intensity={0} />
-      {heat > 0.35 && !calm && <Smoke at={FIRES[id][0]!} color="#5d5563" rate={rate} />}
-      {broken && !calm && <Smoke at={[0, 1.2, -0.4]} color="#3d3844" rate={rate} thick />}
+      {heat > 0.35 && !calm && <Smoke at={FIRES[id][0]!} color="#6d6a72" rate={rate} />}
+      {broken && !calm && <Smoke at={[0, 1.2, -0.4]} color="#55535c" rate={rate} thick />}
       {justFailed && !calm && <Burst time={time} />}
     </group>
   );
@@ -153,9 +150,9 @@ function Piece({ part, tint, spin }: { part: Part; tint: MeshStandardMaterial; s
   return <primitive object={model} position={part.at} scale={part.scale} rotation={[0, part.turn ?? 0, 0]} />;
 }
 
-function Ruin({ id }: { id: PlaceId }) {
-  const first = useProp("ruin");
-  const second = useProp("ruin");
+function Ruin({ id, tint }: { id: PlaceId; tint: MeshStandardMaterial }) {
+  const first = useProp("ruin", tint);
+  const second = useProp("ruin", tint);
   if (id !== "homes") return <primitive object={first} scale={3.2} position={[0, 0, -0.4]} />;
   return (
     <>
@@ -165,6 +162,6 @@ function Ruin({ id }: { id: PlaceId }) {
   );
 }
 
-function Scaffold() {
-  return <primitive object={useProp("scaffolding")} scale={2.7} position={[0, 0, -0.3]} />;
+function Scaffold({ tint }: { tint: MeshStandardMaterial }) {
+  return <primitive object={useProp("scaffolding", tint)} scale={2.7} position={[0, 0, -0.3]} />;
 }

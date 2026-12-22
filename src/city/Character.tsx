@@ -4,7 +4,7 @@ import { AnimationMixer, type AnimationAction } from "three";
 import { useHero, type Hero } from "./models.ts";
 
 export type Clip =
-  | "Unarmed_Idle" | "Walking_A" | "Running_A" | "1H_Melee_Attack_Chop" | "Use_Item" | "Interact"
+  | "Idle" | "Unarmed_Idle" | "Walking_A" | "Running_A" | "1H_Melee_Attack_Chop" | "Use_Item" | "Interact"
   | "Spellcasting" | "Cheer" | "Hit_A" | "Sit_Floor_Idle";
 
 export interface Performance {

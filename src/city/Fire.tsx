@@ -21,7 +21,7 @@ export function Fire({ at, strength, rate, calm }: { at: Vector; strength: numbe
   useFrame((_, frame) => {
     const delta = Math.min(frame, 0.1);
     clock.current += calm ? 0 : delta * Math.min(1, rate);
-    shown.current = MathUtils.damp(shown.current, strength, 4, delta);
+    shown.current = MathUtils.damp(shown.current, strength, strength === 0 ? 14 : 4, delta);
     if (light.current) light.current.intensity = shown.current * 16;
     if (!flames.current) return;
     flames.current.visible = shown.current > 0.02;

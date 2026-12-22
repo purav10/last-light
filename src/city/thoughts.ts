@@ -42,5 +42,6 @@ export function thoughtFor(city: City, today: CityEvent[]): Thought | null {
 
 function complaint(place: Place, city: City): string {
   if (city.money < repairCost(city.controls.repairPay)) return "There's no gold for parts.";
+  if (city.controls.repairPay > 0 && city.usualPay > city.controls.repairPay * 0.85) return "That pay used to feel generous.";
   return place.manager === "keeper" ? "I'll get to it tomorrow." : "I'm not paid enough for this.";
 }

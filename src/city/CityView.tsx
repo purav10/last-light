@@ -1,24 +1,35 @@
-import { MapControls, OrthographicCamera } from "@react-three/drei";
+import { OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { Color, MathUtils, Vector3, type DirectionalLight, type Group, type HemisphereLight } from "three";
+import { Suspense, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Color, MathUtils, Vector3, type DirectionalLight, type Group, type HemisphereLight, type OrthographicCamera as Ortho } from "three";
 import { LAST_DAY } from "../sim/day.ts";
 import { PLACES, type City, type PlaceId } from "../sim/city.ts";
 import type { CityEvent } from "../sim/events.ts";
 import { findPlace, isWorking } from "../sim/failure.ts";
+import { stormAhead } from "../sim/storms.ts";
 import { actFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
 import { Ground } from "./Ground.tsx";
-import { POSITIONS, REST, SIGN_HEIGHTS, WORK } from "./layout.ts";
+import { LABEL_SPOT, onScreen, POSITIONS, REST, WORK } from "./layout.ts";
 import { Manager } from "./Manager.tsx";
-import { SupplyLines } from "./Supply.tsx";
+import { Mayor } from "./Mayor.tsx";
+import { PlaceSign } from "./PlaceSign.tsx";
+import { Spot } from "./Spot.tsx";
+import { Storm } from "./Storm.tsx";
 import { thoughtFor } from "./thoughts.ts";
-import { Villagers } from "./Villagers.tsx";
 
 interface Props {
   city: City;
   today: CityEvent[];
   rate: number;
+  /** Shows only the village, without signs, behind the title. */
+  intro?: boolean;
+  /** The place the camera leans towards while the news is read out. */
+  focus?: PlaceId | null;
+  /** Height of the controls covering the bottom of the view, in pixels. */
+  covered?: number;
+  canVisit?: boolean;
+  onVisit?: (place: PlaceId) => void;
 }
 
 const motionQuery = () => window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,22 +39,27 @@ const watchMotion = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 
-export function CityView({ city, today, rate }: Props) {
+const didVisit = ({ type }: CityEvent) => type === "visited" || type === "caught";
+
+export function CityView({ city, today, rate, intro = false, focus = null, covered = 0, canVisit = false, onVisit }: Props) {
   const calm = useSyncExternalStore(watchMotion, () => motionQuery().matches);
-  const motion = calm ? 0 : rate;
   const time = useRef(0);
   const signs = useRef<HTMLDivElement>(null);
   const speech = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState<PlaceId | null>(null);
   const failed = today.filter(({ type }) => type === "failed").map(({ place }) => place);
-  const dark = PLACES.filter(({ id }) => !isWorking(city, id)).map(({ name }) => name);
+  const stopped = PLACES.filter(({ id }) => !isWorking(city, id)).map(({ name }) => name);
   const thought = useMemo(() => thoughtFor(city, today), [city, today]);
+  const visited = today.find(didVisit);
+  const storm = today.some(({ type }) => type === "storm") ? city.storms.find(({ day }) => day === city.day) : stormAhead(city);
+  const choose = (id: PlaceId) => canVisit && onVisit?.(id);
 
   return (
-    <div className="city">
+    <div className="city" data-pointing={canVisit && hovered !== null}>
       <Canvas flat shadows="percentage" dpr={[1, 1.5]} role="img"
-        aria-label={dark.length ? `The village. Stopped: ${dark.join(", ")}.` : "The village. Everything is working."}>
+        aria-label={stopped.length ? `The village. Stopped: ${stopped.join(", ")}.` : "The village. Everything is working."}>
         <DayClock day={city.day} rate={rate} time={time} />
-        <Camera />
+        <Camera intro={intro} focus={focus} covered={covered} calm={calm} />
         <PlaceSigns signs={signs} />
         <Speech bubble={speech} speaker={thought?.place ?? null} />
         <Daylight day={city.day} />
@@ -55,31 +71,35 @@ export function CityView({ city, today, rate }: Props) {
               const act = actFor(place, today);
               return (
                 <group key={id}>
-                  <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
-                    justFailed={failed.includes(id)} time={time} rate={rate} calm={calm} />
+                  <group
+                    onClick={() => choose(id)}
+                    onPointerOver={(event) => { event.stopPropagation(); setHovered(id); }}
+                    onPointerOut={() => setHovered((now) => (now === id ? null : now))}
+                  >
+                    <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
+                      justFailed={failed.includes(id)} time={time} rate={rate} calm={calm} />
+                  </group>
                   <Manager place={place} act={act} time={time} rate={rate} calm={calm} />
+                  <Spot place={id} chosen={city.visit === id} hinted={canVisit && hovered === id} calm={calm} />
                 </group>
               );
             })}
-            <SupplyLines isFlowing={(id) => isWorking(city, id)} rate={motion} />
-            <Villagers trading={isWorking(city, "market")} rate={motion} />
+            <Mayor place={city.visit ?? visited?.place ?? null} visiting={!city.visit && visited !== undefined} calm={calm} />
+            {storm && <Storm key={storm.day} place={storm.place} daysAway={storm.day - city.day} time={time} rate={rate} calm={calm} />}
           </Shaken>
         </Suspense>
       </Canvas>
-      <div ref={signs} aria-hidden>
-        {PLACES.map(({ id, name }) => {
-          const working = isWorking(city, id);
-          const state = findPlace(city, id).darkDays > 0 ? "broken" : working ? "working" : "cut-off";
-          return (
-            <div key={id} className="marker">
-              <span className="sign" data-state={state}>{name}</span>
-              {working && city.day > 0 && <b key={`+${city.day}`} className="point">+1</b>}
-            </div>
-          );
-        })}
+      <div ref={signs} className="signs" data-hidden={intro} inert={intro}>
+        {PLACES.map(({ id }) => (
+          <div key={id} className="marker">
+            <PlaceSign id={id} city={city} today={today} hovered={hovered === id} disabled={!canVisit}
+              onHover={(on) => setHovered(on ? id : null)} onVisit={() => choose(id)} />
+            {isWorking(city, id) && city.day > 0 && <b key={city.day} className="point" aria-hidden>+1</b>}
+          </div>
+        ))}
       </div>
       <div ref={speech} className="marker" aria-hidden>
-        {thought && <q key={city.day} className="thought">{thought.text}</q>}
+        {thought && !intro && <q key={city.day} className="thought">{thought.text}</q>}
       </div>
     </div>
   );
@@ -97,8 +117,10 @@ function DayClock({ day, rate, time }: { day: number; rate: number; time: RefObj
   return null;
 }
 
-const NOON = { sun: new Color("#fff3da"), sky: new Color("#ffffff"), ground: new Color("#b7c98a") };
-const LAST_LIGHT = { sun: new Color("#ff8a4c"), sky: new Color("#7f86d8"), ground: new Color("#5a4a78") };
+const NOON = { sun: new Color("#fff4dc"), sky: new Color("#ffffff"), ground: new Color("#dfe4c4") };
+const GOLDEN = { sun: new Color("#ffca85"), sky: new Color("#ffe9cf"), ground: new Color("#d9c9a4") };
+const LAST_LIGHT = { sun: new Color("#dcc0a0"), sky: new Color("#7eaccb"), ground: new Color("#567a86") };
+const GOLDEN_FROM = 0.72;
 
 /** The sun sinks over the 30 days, so the final day is the last light. */
 function Daylight({ day }: { day: number }) {
@@ -107,20 +129,22 @@ function Daylight({ day }: { day: number }) {
   const shown = useRef(day / LAST_DAY);
   useFrame((_, delta) => {
     shown.current = MathUtils.damp(shown.current, day / LAST_DAY, 1.5, Math.min(delta, 0.1));
-    const dusk = shown.current ** 1.6;
     if (!sun.current || !sky.current) return;
-    sun.current.color.lerpColors(NOON.sun, LAST_LIGHT.sun, dusk);
-    sun.current.intensity = MathUtils.lerp(2.1, 1.25, dusk);
-    sun.current.position.set(-9 - dusk * 9, 20 - dusk * 9, 13);
-    sky.current.color.lerpColors(NOON.sky, LAST_LIGHT.sky, dusk);
-    sky.current.groundColor.lerpColors(NOON.ground, LAST_LIGHT.ground, dusk);
-    sky.current.intensity = MathUtils.lerp(1.65, 0.95, dusk);
+    const late = shown.current > GOLDEN_FROM;
+    const [from, to] = late ? [GOLDEN, LAST_LIGHT] : [NOON, GOLDEN];
+    const mix = late ? (shown.current - GOLDEN_FROM) / (1 - GOLDEN_FROM) : (shown.current / GOLDEN_FROM) ** 1.5;
+    sun.current.color.lerpColors(from.sun, to.sun, mix);
+    sky.current.color.lerpColors(from.sky, to.sky, mix);
+    sky.current.groundColor.lerpColors(from.ground, to.ground, mix);
+    sun.current.intensity = late ? MathUtils.lerp(1.55, 0.95, mix) : MathUtils.lerp(1.75, 1.55, mix);
+    sky.current.intensity = late ? MathUtils.lerp(1.85, 1.15, mix) : MathUtils.lerp(1.95, 1.85, mix);
+    sun.current.position.set(-6 - shown.current * 16, 22 - shown.current * 12, 10);
   });
   return (
     <>
       <hemisphereLight ref={sky} />
       <directionalLight ref={sun} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.05}
-        shadow-camera-left={-21} shadow-camera-right={21} shadow-camera-top={21} shadow-camera-bottom={-21} shadow-camera-far={70} />
+        shadow-radius={3} shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26} shadow-camera-far={80} />
     </>
   );
 }
@@ -135,17 +159,49 @@ function Shaken({ strong, time, children }: { strong: boolean; time: RefObject<n
   return <group ref={world}>{children}</group>;
 }
 
-function Camera() {
+const EYE = new Vector3(40, 36, 40);
+const FLATTENED = 0.537;
+const VILLAGE_CENTRE: [right: number, down: number] = [-0.6, -2.6];
+
+function Camera({ intro, focus, covered, calm }: { intro: boolean; focus: PlaceId | null; covered: number; calm: boolean }) {
   const { width, height } = useThree((state) => state.size);
-  const panels = width > 1000 ? 590 : 0;
-  const zoom = Math.min((width - panels) / 27, height / 23);
-  return (
-    <>
-      <OrthographicCamera makeDefault position={[40, 37.2, 40]} near={1} far={160} zoom={zoom} />
-      <MapControls target={[0, 1.2, 0]} enableRotate={false} enableZoom={panels > 0} enablePan={panels > 0}
-        minZoom={zoom * 0.7} maxZoom={zoom * 3} zoomSpeed={0.8} />
-    </>
-  );
+  const camera = useRef<Ortho>(null);
+  const aim = useRef<{ right: number; down: number; zoom: number }>(undefined);
+
+  useFrame((_, frame) => {
+    if (!camera.current) return;
+    const phone = width <= 760;
+    const [across, top, bottom] = phone ? [27, 110, covered + 24] : [36, 84, covered + 40];
+    const fit = Math.min(width / across, (height - top - bottom) / 17.5);
+    let zoom = fit;
+    let [right, down] = VILLAGE_CENTRE;
+    let shift = (bottom - top) / 2;
+    if (intro) {
+      zoom = phone ? fit * 1.05 : Math.max(fit, width / 38);
+      right -= phone ? 0 : (width * 0.235) / zoom;
+      shift = phone ? height * 0.17 : 0;
+    } else if (focus) {
+      const [x, z] = POSITIONS[focus];
+      right = MathUtils.lerp(right, (x - z) * Math.SQRT1_2, 0.8);
+      down = MathUtils.lerp(down, (x + z) * Math.SQRT1_2, 0.8);
+      zoom = fit * 1.4;
+      shift = height * (phone ? 0.2 : 0.13);
+    }
+    down += shift / zoom / FLATTENED;
+    const ease = calm || !aim.current ? 1 : 1 - Math.exp(-Math.min(frame, 0.1) * 3.2);
+    const now = (aim.current ??= { right, down, zoom });
+    now.right += (right - now.right) * ease;
+    now.down += (down - now.down) * ease;
+    now.zoom += (zoom - now.zoom) * ease;
+    const [x, z] = onScreen(now.right, now.down);
+    camera.current.position.set(x + EYE.x, EYE.y, z + EYE.z);
+    camera.current.lookAt(x, 0, z);
+    camera.current.zoom = now.zoom;
+    camera.current.updateProjectionMatrix();
+    camera.current.updateMatrixWorld();
+  });
+
+  return <OrthographicCamera ref={camera} makeDefault near={-60} far={220} />;
 }
 
 const projected = new Vector3();
@@ -154,8 +210,8 @@ function Speech({ bubble, speaker }: { bubble: RefObject<HTMLDivElement | null>;
   useFrame(({ camera, size }) => {
     if (!bubble.current || !speaker) return;
     const [x, z] = POSITIONS[speaker];
-    projected.set(x + (REST[0] + WORK[0]) / 2, 2.9, z + (REST[1] + WORK[1]) / 2).project(camera);
-    const margin = (size.width > 1000 ? 306 : 8) + (bubble.current.firstElementChild?.clientWidth ?? 0) / 2;
+    projected.set(x + (REST[0] + WORK[0]) / 2, 3.3, z + (REST[1] + WORK[1]) / 2).project(camera);
+    const margin = 12 + (bubble.current.firstElementChild?.clientWidth ?? 0) / 2;
     const left = MathUtils.clamp(((projected.x + 1) / 2) * size.width, margin, size.width - margin);
     bubble.current.style.transform = `translate(${left}px, ${((1 - projected.y) / 2) * size.height}px)`;
   });
@@ -167,11 +223,11 @@ function PlaceSigns({ signs }: { signs: RefObject<HTMLDivElement | null> }) {
     PLACES.forEach(({ id }, i) => {
       const sign = signs.current?.children[i];
       if (!(sign instanceof HTMLElement)) return;
-      const [px, pz] = POSITIONS[id];
-      projected.set(px, SIGN_HEIGHTS[id], pz).project(camera);
-      const x = ((projected.x + 1) / 2) * size.width;
-      const y = ((1 - projected.y) / 2) * size.height;
-      sign.style.transform = `translate(${x}px, ${y}px)`;
+      const [x, z] = POSITIONS[id];
+      projected.set(x + LABEL_SPOT[0], 0, z + LABEL_SPOT[1]).project(camera);
+      const half = (sign.firstElementChild?.clientWidth ?? 0) / 2 + 6;
+      const left = MathUtils.clamp(((projected.x + 1) / 2) * size.width, half, size.width - half);
+      sign.style.transform = `translate(${left}px, ${((1 - projected.y) / 2) * size.height}px)`;
     });
   });
   return null;
