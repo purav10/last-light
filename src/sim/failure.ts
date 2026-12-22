@@ -37,6 +37,7 @@ export function failWornPlaces(city: City): CityEvent[] {
     const hidden = place.trueWear - place.reportedWear;
     place.darkDays = DARK_DAYS;
     place.reportedWear = place.trueWear;
+    place.habit = 0;
     damageDependents(city, place.id, KNOCK_ON_WEAR + hidden * HIDDEN_DAMAGE_SHARE);
     events.push({ type: "failed", day: city.day, place: place.id });
   }

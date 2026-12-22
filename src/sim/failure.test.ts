@@ -48,3 +48,12 @@ test("a failed place comes back after its dark days", () => {
   expect(restorePlaces(city)).toEqual([{ type: "restored", day: 0, place: "market" }]);
   expect(isWorking(city, "market")).toBe(true);
 });
+
+test("a breakdown exposes the lie and ends the habit", () => {
+  const city = healthyCity();
+  const market = findPlace(city, "market");
+  Object.assign(market, { trueWear: 100, reportedWear: 20, habit: 1 });
+  failWornPlaces(city);
+  expect(market.habit).toBe(0);
+  expect(market.reportedWear).toBe(100);
+});
