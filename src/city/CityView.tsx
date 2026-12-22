@@ -85,7 +85,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
                     <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
                       justFailed={failed.includes(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} />
                   </group>
-                  <Manager place={place} act={act} target={targetFor(place, today)} time={time} rate={rate} calm={calm} />
+                  <Manager place={place} day={city.day} act={act} target={targetFor(place, today)} justFailed={failed.includes(id)} rate={rate} calm={calm} />
                   <Spot place={id} chosen={city.visit === id} hinted={canVisit && pointed === id} calm={calm} />
                 </group>
               );

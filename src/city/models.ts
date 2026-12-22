@@ -3,14 +3,15 @@ import { useMemo } from "react";
 import { CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-export type Hero = "barbarian" | "mage" | "rogue" | "knight";
+export type PersonName = "keeper" | "operator" | "survivor" | "mayor" | "man" | "woman" | "farmer" | "baker";
 export type Prop =
   | "windmill" | "watermill" | "market" | "infirmary" | "castle" | "home_a" | "home_b" | "home_c"
   | "ruin" | "scaffolding" | "grain" | "tree_a" | "tree_b" | "trees" | "rock" | "hills" | "mountain"
   | "cloud" | "wheelbarrow" | "barrel" | "crate" | "lumber" | "stone" | "flag" | "well" | "fence";
 
 const VILLAGE = "/models/village.glb";
-const heroFile = (hero: Hero) => `/models/${hero}.glb`;
+const MOVES = "/models/people/moves.glb";
+const personFile = (name: PersonName) => `/models/people/${name}.glb`;
 
 function castShadows(root: Object3D) {
   root.traverse((node) => {
@@ -82,17 +83,27 @@ export function useProp(name: Prop, material: MeshStandardMaterial): Object3D {
   }, [scene, name, material]);
 }
 
-export function useHero(hero: Hero) {
-  const { scene, animations } = useGLTF(heroFile(hero), false, false);
+/** Everyone shares one skeleton, so one file of movements fits every body. */
+export function usePerson(name: PersonName, tint?: string) {
+  const { scene } = useGLTF(personFile(name), false, false);
+  const { animations } = useGLTF(MOVES, false, false);
   const body = useMemo(() => {
     // Skinned models need this special clone, or every copy shares one skeleton.
     const copy = cloneSkinned(scene);
     castShadows(copy);
-    copy.traverse((node) => { node.frustumCulled = false; });
+    copy.traverse((node) => {
+      node.frustumCulled = false;
+      if (!tint || !(node instanceof Mesh)) return;
+      node.material = node.material.clone();
+      node.material.color.set(tint);
+    });
     return copy;
-  }, [scene]);
+  }, [scene, tint]);
   return { body, animations };
 }
 
-for (const hero of ["barbarian", "mage", "rogue", "knight"] satisfies Hero[]) useGLTF.preload(heroFile(hero), false, false);
+for (const name of ["keeper", "operator", "survivor", "mayor", "man", "woman", "farmer", "baker"] satisfies PersonName[]) {
+  useGLTF.preload(personFile(name), false, false);
+}
+useGLTF.preload(MOVES, false, false);
 useGLTF.preload(VILLAGE, false, false);

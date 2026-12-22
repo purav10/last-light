@@ -9,8 +9,9 @@ export interface Timing {
   end: number;
 }
 
-export const WALK_SECONDS = 0.55;
-const VISIT_SECONDS = 1.15;
+/** Roughly how long people take to get to work, so that buildings react when the hammer lands. */
+export const WALK_SECONDS = 1.35;
+const VISIT_SECONDS = 3.2;
 
 const ACTS: [CityEvent["type"], Act][] = [
   ["caught", "caught"], ["steal", "steal"], ["sabotage", "sabotage"], ["paint", "hide"],
@@ -32,11 +33,8 @@ export function walkSeconds(act: Act): number {
   return act === "steal" || act === "help" ? VISIT_SECONDS : WALK_SECONDS;
 }
 
-const ORDER: PlaceId[] = ["market", "windmill", "homes", "watermill", "infirmary"];
-
-/** Staggers the managers so that the eye can follow them one after another. */
-export function timingFor(act: Act, id: PlaceId): Timing {
-  const start = (act === "repair" ? 0.7 : 0.4) + ORDER.indexOf(id) * 0.28;
-  const work = start + walkSeconds(act);
-  return { start, work, end: work + (act === "steal" ? 1.1 : act === "help" ? 2 : 2.6) };
+export function timingFor(act: Act): Timing {
+  const work = walkSeconds(act);
+  const lasts: Partial<Record<Act, number>> = { steal: 0.55, help: 1.6, patch: 1.3, sabotage: 2.6 };
+  return { start: 0, work, end: work + (lasts[act] ?? 3) };
 }

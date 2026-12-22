@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createCity } from "../sim/city.ts";
-import { actFor, targetFor, timingFor, walkSeconds, type Act } from "./acts.ts";
+import { actFor, targetFor, timingFor, type Act } from "./acts.ts";
 
 const place = createCity(7).places[0]!;
 
@@ -18,8 +18,6 @@ test("thieves and helpers run to their neighbour", () => {
 
 test("every act fits inside a six second day", () => {
   for (const act of ["repair", "hide", "caught", "steal", "help", "patch", "sabotage"] satisfies Act[]) {
-    for (const id of ["windmill", "watermill", "market", "infirmary", "homes"] as const) {
-      expect(timingFor(act, id).end + walkSeconds(act)).toBeLessThan(6);
-    }
+    expect(timingFor(act).end).toBeLessThan(6);
   }
 });

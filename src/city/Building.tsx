@@ -94,7 +94,7 @@ export function Building({ place, day, act, working, justFailed, loosened, time,
     if (lamp.current) lamp.current.intensity = MathUtils.damp(lamp.current.intensity, working ? Math.max(0, day / LAST_DAY - 0.55) * 20 : 0, 6, delta);
 
     collapse.current = MathUtils.damp(collapse.current, broken ? 1 : 0, broken ? 11 : 5, delta);
-    const { work, end } = timingFor(act, id);
+    const { work, end } = timingFor(act);
     const t = time.current;
     const repairing = act === "repair" && t > work - 0.3 && t < end;
     const hammering = repairing || ((act === "patch" || act === "sabotage") && t > work && t < end);
