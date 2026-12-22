@@ -22,12 +22,12 @@ test("the council pays more when reports look better", () => {
 
 test("paying more makes managers keener to repair", () => {
   const place = wornCity().places[0]!;
-  expect(repairWish(place, 3)).toBeGreaterThan(repairWish(place, 0));
+  expect(repairWish(place, 3, 1)).toBeGreaterThan(repairWish(place, 0, 1));
 });
 
 test("without pay, keepers are keener than operators", () => {
   const place = wornCity().places[0]!;
-  const as = (manager: Place["manager"]) => repairWish({ ...place, manager }, 0);
+  const as = (manager: Place["manager"]) => repairWish({ ...place, manager }, 0, 0);
   expect(as("keeper")).toBeGreaterThan(as("operator"));
 });
 
@@ -66,5 +66,19 @@ test("a report bonus makes managers hide damage", () => {
 
 test("nobody hides damage without a bonus", () => {
   const place = wornCity().places[0]!;
-  expect(hideWish(place, 0)).toBe(0);
+  expect(hideWish(place, 0)).toBeLessThanOrEqual(0);
+});
+
+test("people get used to good pay", () => {
+  const place = wornCity().places[0]!;
+  expect(repairWish(place, 4, 4)).toBeLessThan(repairWish(place, 4, 1));
+});
+
+test("lying becomes a habit that outlives the bonus", () => {
+  const city = wornCity();
+  city.controls = { repairPay: 0, reportBonus: 5 };
+  for (let day = 0; day < 3; day++) runManagers(city);
+  const place = city.places[0]!;
+  place.reportedWear = 60;
+  expect(hideWish(place, 0)).toBeGreaterThan(0);
 });

@@ -16,12 +16,17 @@ const PARTS_COST = 11;
 const REPAIR_AMOUNT = 12;
 const LOWEST_WEAR = 4;
 const WEAR_MOVED_ELSEWHERE = 2.5;
-const EFFORT = 0.9;
+const EFFORT = 1.35;
+const PAY_PULL = 0.65;
+const EXPECTED_SHARE = 0.95;
+const GETS_USED_TO_PAY = 0.2;
 
 const HIDE_AMOUNT = 14;
 const BEST_FAKE_REPORT = 6;
 const GOOD_ENOUGH_REPORT = 20;
 const BONUS_COST = 0.6;
+const BONUS_PULL = 0.7;
+const HABIT_PER_LIE = 0.15;
 
 export function collectFunding(city: City): void {
   city.money += BASE_FUNDING;
@@ -35,16 +40,16 @@ export function repairCost(repairPay: number): number {
   return PARTS_COST + repairPay;
 }
 
-export function repairWish(place: Place, repairPay: number): number {
+export function repairWish(place: Place, repairPay: number, usualPay: number): number {
   const { care, greed } = TRAITS[place.manager];
-  return (care * place.trueWear) / 50 + greed * repairPay * 0.4 - EFFORT;
+  return (care * place.trueWear) / 50 + greed * (repairPay - EXPECTED_SHARE * usualPay) * PAY_PULL - EFFORT;
 }
 
 export function hideWish(place: Place, reportBonus: number): number {
-  if (place.honestDays > 0 || reportBonus === 0) return 0;
+  if (place.honestDays > 0) return 0;
   const { greed } = TRAITS[place.manager];
   const need = place.reportedWear > GOOD_ENOUGH_REPORT ? 1 : 0.2;
-  return greed * reportBonus * 0.4 * need - 0.1;
+  return (greed * reportBonus * BONUS_PULL + place.habit) * need - 0.1;
 }
 
 export function runManagers(city: City): CityEvent[] {
@@ -60,7 +65,7 @@ export function runManagers(city: City): CityEvent[] {
     const step = randomInt(city.random, 1, city.places.length - 1);
     if (place.darkDays > 0) continue;
 
-    const toRepair = city.money >= cost ? repairWish(place, repairPay) + mood : 0;
+    const toRepair = city.money >= cost ? repairWish(place, repairPay, city.usualPay) + mood : 0;
     const toHide = hideWish(place, reportBonus);
     if (place.honestDays > 0) place.honestDays -= 1;
 
@@ -75,12 +80,14 @@ export function runManagers(city: City): CityEvent[] {
       events.push({ type: "hid", day: city.day, place: place.id });
     }
   }
+  city.usualPay += (repairPay - city.usualPay) * GETS_USED_TO_PAY;
   return events;
 }
 
 function hideDamage(place: Place): void {
   const fake = Math.max(BEST_FAKE_REPORT, place.reportedWear - HIDE_AMOUNT);
   place.reportedWear = Math.min(place.reportedWear, fake);
+  place.habit += HABIT_PER_LIE;
 }
 
 function repair(place: Place): void {

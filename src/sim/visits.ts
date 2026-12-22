@@ -19,6 +19,7 @@ export function makeVisit(city: City): CityEvent[] {
   } else if (place.darkDays === 0) {
     place.trueWear = Math.max(LOWEST_WEAR, place.trueWear - VISIT_REPAIR);
     place.reportedWear = place.trueWear;
+    place.habit = 0;
     place.honestDays = HONEST_DAYS_AFTER_VISIT;
   }
   return [{ type: lying ? "caught" : "visited", day: city.day, place: place.id }];
