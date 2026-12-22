@@ -13,7 +13,7 @@ You are the mayor of Aethon for its last 30 days. Five places keep it alive, and
 1. **Landing page.** Sees the city running and one button: *Take office*.
 2. **Day 0, paused.** Reads today's forecast (storm day, council mood, who the managers are) and sets three controls for free.
 3. **Days 1-30.** Watches. Can pause, change speed, click a building, or change the controls. Changes after day 0 cost money.
-4. **Notices something is off.** The dashboard says a building is fine, but its windows flicker. *The dashboard can lie; the city never does.*
+4. **Notices something is off.** The dashboard says a building is fine, but it is on fire. *The dashboard can lie; the city never does.*
 5. **The end.** Score, then the reveal: a slider between "what they told you" and "what was true".
 6. **After.** Adds a nickname, sees today's leaderboard, plays again. Everyone gets the same city each day.
 
@@ -27,17 +27,17 @@ You are the mayor of Aethon for its last 30 days. Five places keep it alive, and
 
 ### Score
 
-**Lights kept on:** one point per place working per day. Maximum 5 x 30 = 150. A place without its power or water doesn't count.
+**Lights kept on:** one point per place working per day. Maximum 5 x 30 = 150. A place without its windmill or watermill doesn't count.
 
 ## 3. The world
 
 | Place | District | Needs |
 |---|---|---|
-| Power station | The Vault | nothing |
-| Waterworks | The Drift | power |
-| Trams | The Mesh | power |
-| Hospital | The Archive | power, water |
-| Homes | The Fringe | power, water |
+| Windmill | The Vault | nothing |
+| Watermill | The Drift | windmill |
+| Market | The Mesh | windmill |
+| Infirmary | The Archive | windmill, watermill |
+| Homes | The Fringe | windmill, watermill |
 
 **Managers**, from Exergy's archetypes: the *Keeper* likes fixing things, the *Operator* follows the money, and the *Survivor* fears being caught.
 
@@ -112,7 +112,7 @@ Any change to the rules bumps `sim_version`, so old and new scores never share a
 
 Next.js + TypeScript, Three.js (through React Three Fiber) for the city, Postgres on Supabase, Vercel, Vitest.
 
-**Animation:** the simulation decides *what* happened each day and returns it as events. The city view decides *how it looks*: crews driving out, trams stopping, windows flickering, a blackout spreading. Animations never change the simulation, so scores stay repeatable.
+**Animation:** the simulation decides *what* happened each day and returns it as events. The city view decides *how it looks*: managers hammering, false banners going up, fires growing, the windmill stopping. Animations never change the simulation, so scores stay repeatable.
 
 ## 6. The interface
 
@@ -122,7 +122,7 @@ Goal Diggers is the reference for layout and polish, not for code or art. Its re
 - **Left:** the three controls.
 - **Right:** a feed of what managers *claim* they did, plus money and score.
 - **Bottom:** a 30-day timeline with pause and speed.
-- **Our own look:** dusk instead of white. Warm amber windows on deep blue, 1970s signage. Lights go out as the city fails.
+- **Our own look:** a chunky medieval village built from KayKit's free CC0 models. The sun sinks a little every day, so day 30 is literally the last light.
 - **Signature moment:** the told-versus-true slider at the end.
 
 ## 7. Milestones
