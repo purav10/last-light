@@ -6,24 +6,27 @@
 
 ## 1. The game in one paragraph
 
-You are the mayor of Aethon for its last 30 days. Five places keep it alive, and each has a manager. You never repair anything yourself: you set what managers are paid for, and they decide what to do. Pay for good reports and they start hiding damage. The dashboard stays green while the building rots. A run takes about five minutes. At the end you see what they told you beside what was true.
+You are the mayor of Aethon for its last 30 days. Five places keep it alive, and each has a manager. You set what managers are paid for, and visit one place a day to see the truth for yourself. Pay for good reports and they start hiding damage. The dashboard stays green while the building rots. A run takes about five minutes. At the end you see what they told you beside what was true.
 
 ## 2. What the player does
 
 1. **Landing page.** Sees the city running and one button: *Take office*.
-2. **Day 0, paused.** Reads today's forecast (storm day, council mood, who the managers are) and sets three controls for free.
-3. **Days 1-30.** Watches. Can pause, change speed, click a building, or change the controls. Changes after day 0 cost money.
+2. **Day 0, paused.** Reads today's forecast (storms, payday) and sets two controls.
+3. **Days 1-30.** Each day, picks one place to visit. Can pause, change speed, or change the controls at any time.
 4. **Notices something is off.** The dashboard says a building is fine, but it is on fire. *The dashboard can lie; the city never does.*
 5. **The end.** Score, then the reveal: a slider between "what they told you" and "what was true".
 6. **After.** Adds a nickname, sees today's leaderboard, plays again. Everyone gets the same city each day.
 
-### The three controls (0 to 5)
+### The two controls (0 to 5)
 
 | Control | Why you'd want it | How it backfires |
 |---|---|---|
-| **Repair pay** | Managers fix things | Too high, and they bill for pointless repairs |
-| **Report bonus** | Green reports bring council funding | Hiding damage pays better than fixing it |
-| **Audits** | Expose hidden damage | Cost money, and the truth cuts your funding |
+| **Repair pay** | Managers fix things | People get used to it, so a raise only works for a few days |
+| **Report bonus** | Green reports bring council funding | Lying becomes a habit that outlives the bonus |
+
+### The daily visit
+
+One place a day. It exposes any lie, repairs a little, keeps the manager honest for 3 days and breaks the lying habit. At a broken place it speeds up rebuilding. There are five places and only one of you.
 
 ### Score
 
@@ -43,11 +46,11 @@ You are the mayor of Aethon for its last 30 days. Five places keep it alive, and
 
 ### Rules for one day
 
-1. Council pays you according to **reported** wear, not true wear.
-2. Every place wears down, a little faster each day.
-3. Each manager picks one: repair, hide, or do nothing.
-4. A repair costs money and leaves some wear somewhere else. *(Exergy's law: order here costs disorder elsewhere.)*
-5. Audits may reveal a place's true wear.
+1. Every place wears down, a little faster each day. Four storms hit during the game, each forecast two days ahead.
+2. Every fifth day the king pays you according to **reported** wear, not true wear.
+3. You visit the place you chose.
+4. Each manager picks one: repair, hide, or do nothing.
+5. A repair costs money and leaves some wear somewhere else. *(Exergy's law: order here costs disorder elsewhere.)*
 6. Badly worn places may fail and go dark for a few days. Places that depend on them take damage, and more if the failure had been hidden.
 7. Count the lights.
 
@@ -56,21 +59,21 @@ You are the mayor of Aethon for its last 30 days. Five places keep it alive, and
 - **Kept:** Aethon and its districts, unstoppable decay, the hidden gap between facade and truth, cascades, an ending that reflects on what you did.
 - **Cut for the beta:** playing as one person, rebirth, trust, collectives, legacy, archetype drift. Too many systems to balance at once.
 
-## 4. What a throwaway model showed
+## 4. Is it too easy?
 
-Bots played simplified versions of these rules with every fixed setting of the controls (216).
+The first version was: set the sliders once and watch. `npm run balance` plays the real rules with bots that see only what a player sees. Average over 200 villages, out of 150:
 
-- **The first rules were broken.** A little repair pay gave a near-perfect score every day.
-- **After making money scarce and decay accelerate,** the best fixed setting averaged roughly 107-134 of 150 across eight rule sets. No setting won every day; the most common winner took 20-54% of days.
-- **The lie works.** With heavy report bonuses, day 10 showed 18-48 reported wear against 61-74 true wear.
+| Way of playing | Score |
+|---|---|
+| Best fixed controls, never visit | 78 |
+| Random clicking | 88 |
+| Best fixed controls, visit whoever *reports* worst | 104 |
+| Best fixed controls, visit whoever *looks* worst | 114 |
+| Watch, and time the pay and bonus | 132 |
 
-**Not solved yet:**
+No fixed setting wins more than 24% of villages. Timing the report bonus just before payday is worth about 4 points; leaving it on wrecks the village.
 
-1. Changing the controls mid-run barely helped (about 4% better at most, usually nothing). Players must have a reason to react.
-2. Audits were rarely worth buying.
-3. Heavy hiding never scored better early on, so it isn't tempting enough.
-
-These are milestone 1's job. The model is not game code.
+**Still unknown:** whether people find it fun. Bots can't tell us that.
 
 ## 5. How it's built
 
@@ -97,7 +100,7 @@ Browser                                 Server
 
 | Endpoint | Sends | Returns |
 |---|---|---|
-| `POST /api/runs` | `date`, `simVersion`, `nickname`, `playerId`, `changes: [{day, repair, report, audit}]` | score, rank |
+| `POST /api/runs` | `date`, `simVersion`, `nickname`, `playerId`, `changes: [{day, repair, report, visit}]` | score, rank |
 | `GET /api/board?date=` | | top runs, score histogram, first failures |
 
 Reject: unknown versions, dates other than today or yesterday, out-of-order changes, values outside 0-5. Limit submissions per player.
@@ -119,7 +122,7 @@ Next.js + TypeScript, Three.js (through React Three Fiber) for the city, Postgre
 Goal Diggers is the reference for layout and polish, not for code or art. Its repo has no overall licence, so we write our own.
 
 - **City in the centre:** isometric, five buildings, visible lines for power and water.
-- **Left:** the three controls.
+- **Left:** the two controls.
 - **Right:** a feed of what managers *claim* they did, plus money and score.
 - **Bottom:** a 30-day timeline with pause and speed.
 - **Our own look:** a chunky medieval village built from KayKit's free CC0 models. The sun sinks a little every day, so day 30 is literally the last light.
@@ -129,7 +132,7 @@ Goal Diggers is the reference for layout and polish, not for code or art. Its re
 
 | # | Build | Done when |
 |---|---|---|
-| 1 | Simulation + bots, text only | Same input always gives the same result. No fixed setting is best on more than 40% of days. Reacting beats the best fixed setting by 10%. Audits appear in winning runs. |
+| 1 | Simulation + bots, text only | Same input always gives the same result. No fixed setting is best on more than 40% of days. Reacting beats the best fixed setting by 10%. Watching the village beats trusting the reports. |
 | 2 | Playable page with plain boxes | Three people finish a run and can explain why their city failed |
 | 3 | The real city, dusk look, reveal | Someone spots a lying dashboard just by watching the city |
 | 4 | Backend and leaderboard | Browser and server scores match on 1,000 random runs; fake scores are rejected |
