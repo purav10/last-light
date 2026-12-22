@@ -1,71 +1,93 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { MathUtils, MeshStandardMaterial, type Group, type PointLight } from "three";
 import type { Place, PlaceInfo } from "../sim/city.ts";
+import { timingFor, type Act } from "./acts.ts";
+import { Banner } from "./Banner.tsx";
 import { POSITIONS } from "./layout.ts";
-import { Box, Tube } from "./shapes.tsx";
-import { Smoke } from "./Smoke.tsx";
+import { Box, paint, Tube } from "./shapes.tsx";
+import { Burst, Smoke } from "./Smoke.tsx";
 
-const STONE = "#c9b394";
-const BRICK = "#a7654d";
-const ROOF = "#5c4a5c";
-const CONCRETE = "#a59d9c";
+const STONE = "#ecd3a8";
+const BRICK = "#d0795a";
+const ROOF = "#77557a";
+const CONCRETE = "#c4bcc4";
 const DIM_FROM_WEAR = 50;
 const DIMMEST_AT_WEAR = 85;
+const RISE_ORDER: PlaceInfo["id"][] = ["trams", "power", "homes", "water", "hospital"];
 
 interface Props {
   info: PlaceInfo;
   place: Place;
+  act: Act;
   working: boolean;
+  justFailed: boolean;
+  time: RefObject<number>;
   rate: number;
   calm: boolean;
 }
 
-export function Building({ info, place, working, rate, calm }: Props) {
+function springUp(t: number): number {
+  if (t <= 0) return 0.001;
+  return t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.6) * Math.exp(-5.5 * t);
+}
+
+export function Building({ info, place, act, working, justFailed, time, rate, calm }: Props) {
   const body = useRef<Group>(null);
   const lamp = useRef<PointLight>(null);
   const clock = useRef(0);
-  const shake = useRef(0);
-  const wasBroken = useRef(false);
+  const age = useRef(calm ? 9 : 0);
+  const slump = useRef(0);
   const glass = useMemo(
-    () => new MeshStandardMaterial({ color: "#3a3550", emissive: "#ffae3d", emissiveIntensity: 0 }),
+    () => new MeshStandardMaterial({ color: "#4a4260", emissive: "#ffb545", emissiveIntensity: 0 }),
     [],
   );
   const broken = place.darkDays > 0;
 
-  useFrame((_, delta) => {
+  useFrame((_, frame) => {
+    const delta = Math.min(frame, 0.1);
     // Capped so that fast-forward never strobes.
     clock.current += delta * Math.min(rate, 1);
-    if (broken && !wasBroken.current) shake.current = 0.7;
-    wasBroken.current = broken;
+    age.current += delta;
 
     const danger = MathUtils.clamp((place.trueWear - DIM_FROM_WEAR) / (DIMMEST_AT_WEAR - DIM_FROM_WEAR), 0, 1);
     const wave = Math.sin(clock.current * 7) * Math.sin(clock.current * 2.3 + info.name.length);
     const flicker = !calm && wave > 0.15 ? 0.15 : 1;
     const brightness = working ? (1 - danger * 0.65) * MathUtils.lerp(1, flicker, danger) : 0;
     glass.emissiveIntensity = MathUtils.damp(glass.emissiveIntensity, brightness * 1.7, 14, delta);
-    if (lamp.current) lamp.current.intensity = glass.emissiveIntensity * 14;
+    if (lamp.current) lamp.current.intensity = glass.emissiveIntensity * 13;
 
-    shake.current = Math.max(0, shake.current - delta);
-    if (body.current) {
-      body.current.position.x = calm ? 0 : Math.sin(shake.current * 60) * shake.current * 0.14;
-      const lean = info.id === "homes" ? 0 : (place.trueWear / 100) * 0.035;
-      body.current.rotation.z = MathUtils.damp(body.current.rotation.z, lean, 3, delta);
-    }
+    if (!body.current) return;
+    const rise = calm ? 1 : springUp((age.current - 0.15 - RISE_ORDER.indexOf(info.id) * 0.13) / 0.9);
+    slump.current = MathUtils.damp(slump.current, broken ? 1 : 0, broken ? 9 : 4, delta);
+
+    const { work, end } = timingFor(act, info.id);
+    const t = time.current;
+    const hit = act === "repair" && t > work && t < end ? Math.max(0, 1 - ((t * 2.7) % 1) * 5) : 0;
+    const rumble = justFailed && t < 0.9 ? (0.9 - t) * Math.sin(t * 70) : 0;
+    const still = calm ? 0 : 1;
+    body.current.scale.set(rise * (1 + hit * 0.018 * still), rise * (1 - slump.current * 0.09 - hit * 0.035 * still), rise * (1 + hit * 0.018 * still));
+    body.current.position.x = rumble * 0.13 * still;
+    const settle = info.id === "homes" ? 0 : slump.current * 0.06 + (place.trueWear / 100) * 0.03;
+    body.current.rotation.z = settle + rumble * 0.02 * still;
   });
 
   const [x, z] = POSITIONS[info.id];
   return (
-    <group position={[x, 0, z]}>
-      <group ref={body}>{SHAPES[info.id](glass)}</group>
-      <pointLight ref={lamp} position={[0, 1.6, 3]} color="#ffae3d" distance={7} decay={1.6} intensity={0} />
-      {info.id === "power" && working && (
+    <group position={[x, info.id === "trams" ? 0 : 0.07, z]}>
+      <group ref={body}>
+        {SHAPES[info.id](glass)}
+        <Banner id={info.id} hidden={place.trueWear - place.reportedWear} fallen={broken || act === "caught"} />
+      </group>
+      <pointLight ref={lamp} position={[0.4, 1.8, 3.4]} color="#ffb545" distance={7.5} decay={1.5} intensity={0} />
+      {info.id === "power" && working && !calm && (
         <>
-          <Smoke at={[-1.4, 5.3, -0.8]} color="#cfc6d8" rate={rate} />
-          <Smoke at={[0.2, 4.7, -0.8]} color="#cfc6d8" rate={rate} />
+          <Smoke at={[-1.4, 5.3, -0.8]} color="#e6dcec" rate={rate} />
+          <Smoke at={[0.2, 4.7, -0.8]} color="#e6dcec" rate={rate} />
         </>
       )}
-      {broken && <Smoke at={[0, 2.2, 0]} color="#2b2533" rate={rate} thick />}
+      {broken && !calm && <Smoke at={[0, 2.2, 0]} color="#3b3145" rate={rate} thick />}
+      {justFailed && !calm && <Burst time={time} />}
     </group>
   );
 }
@@ -81,22 +103,23 @@ function Windows({ glass, from, columns, rows, gap = 0.62, side = false }: {
     const [x, y, z] = from;
     return (
       <mesh key={i} material={glass} position={side ? [x, y + up, z - across] : [x + across, y + up, z]}>
-        <boxGeometry args={side ? [0.05, 0.42, 0.32] : [0.32, 0.42, 0.05]} />
+        <boxGeometry args={side ? [0.05, 0.42, 0.34] : [0.34, 0.42, 0.05]} />
       </mesh>
     );
   });
 }
 
-function House({ at, color, glass }: { at: [number, number]; color: string; glass: Glass }) {
+function House({ at, color, glass, roof = ROOF }: { at: [number, number]; color: string; glass: Glass; roof?: string }) {
   return (
     <group position={[at[0], 0, at[1]]}>
       <Box at={[0, 0.6, 0]} size={[1.35, 1.2, 1.35]} color={color} />
       <mesh position={[0, 1.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[1.15, 0.85, 4]} />
-        <meshStandardMaterial color={ROOF} roughness={0.9} flatShading />
+        <meshStandardMaterial color={roof} roughness={0.85} flatShading />
       </mesh>
       <Windows glass={glass} from={[-0.31, 0.7, 0.69]} columns={2} rows={1} />
       <Windows glass={glass} from={[0.69, 0.7, 0.31]} columns={2} rows={1} side />
+      <Box at={[0.36, 1.8, -0.2]} size={[0.2, 0.6, 0.2]} color={BRICK} />
     </group>
   );
 }
@@ -120,15 +143,15 @@ const SHAPES: Record<PlaceInfo["id"], (glass: Glass) => ReactNode> = {
       {[[-0.8, -1.6], [0.8, -1.6], [-0.8, 0], [0.8, 0]].map(([x, z]) => (
         <Tube key={`${x}${z}`} at={[x!, 1.4, z!]} radius={0.11} height={2.8} color={ROOF} />
       ))}
-      <Tube at={[0, 3.4, -0.8]} radius={1.4} height={1.6} color="#6f9aa3" />
+      <Tube at={[0, 3.4, -0.8]} radius={1.4} height={1.6} color="#8fc3cc" />
       <mesh position={[0, 4.6, -0.8]} castShadow>
         <coneGeometry args={[1.55, 0.8, 24]} />
-        <meshStandardMaterial color={ROOF} roughness={0.9} />
+        <primitive object={paint(ROOF)} attach="material" />
       </mesh>
       <Tube at={[-1.7, 0.45, 1.5]} radius={1.05} height={0.9} color={CONCRETE} />
       <mesh position={[-1.7, 0.92, 1.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.88, 28]} />
-        <meshStandardMaterial color="#3f8fa3" roughness={0.25} />
+        <meshStandardMaterial color="#55b9d0" roughness={0.25} />
       </mesh>
       <Box at={[1.3, 0.8, 1.5]} size={[2.4, 1.6, 1.7]} color={STONE} />
       <Box at={[1.3, 1.7, 1.5]} size={[2.6, 0.2, 1.9]} color={ROOF} />
@@ -140,7 +163,7 @@ const SHAPES: Record<PlaceInfo["id"], (glass: Glass) => ReactNode> = {
     <>
       <Box at={[0, 0.12, 0]} size={[4.6, 0.24, 4.6]} color={CONCRETE} />
       <Box at={[-0.4, 1, -0.2]} size={[3, 1.6, 2.4]} color={STONE} />
-      <Box at={[-0.4, 1.9, -0.2]} size={[3.4, 0.2, 2.8]} color="#7d3f3a" />
+      <Box at={[-0.4, 1.9, -0.2]} size={[3.4, 0.2, 2.8]} color="#b84c3e" />
       <Box at={[1.5, 1.7, -0.9]} size={[0.9, 3, 0.9]} color={BRICK} />
       <mesh position={[1.5, 3.5, -0.9]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[0.78, 0.7, 4]} />
@@ -155,12 +178,12 @@ const SHAPES: Record<PlaceInfo["id"], (glass: Glass) => ReactNode> = {
   ),
   hospital: (glass) => (
     <>
-      <Box at={[-0.6, 1.45, -0.7]} size={[3.8, 2.9, 2.2]} color="#d8cdbd" />
-      <Box at={[1.5, 0.95, 0.7]} size={[2, 1.9, 3.4]} color="#c8bcae" />
-      <Box at={[-0.6, 3, -0.7]} size={[4, 0.18, 2.4]} color="#4f7d78" />
-      <Box at={[1.5, 1.98, 0.7]} size={[2.2, 0.16, 3.6]} color="#4f7d78" />
-      <Box at={[-1.9, 3.5, -0.4]} size={[0.26, 0.9, 0.2]} color="#4f9d90" />
-      <Box at={[-1.9, 3.5, -0.4]} size={[0.9, 0.26, 0.2]} color="#4f9d90" />
+      <Box at={[-0.6, 1.45, -0.7]} size={[3.8, 2.9, 2.2]} color="#f4ead9" />
+      <Box at={[1.5, 0.95, 0.7]} size={[2, 1.9, 3.4]} color="#e6d9c6" />
+      <Box at={[-0.6, 3, -0.7]} size={[4, 0.18, 2.4]} color="#5fa79b" />
+      <Box at={[1.5, 1.98, 0.7]} size={[2.2, 0.16, 3.6]} color="#5fa79b" />
+      <Box at={[-1.9, 3.5, -0.4]} size={[0.26, 0.9, 0.2]} color="#5fc4ae" />
+      <Box at={[-1.9, 3.5, -0.4]} size={[0.9, 0.26, 0.2]} color="#5fc4ae" />
       <Windows glass={glass} from={[-2.1, 0.7, 0.41]} columns={4} rows={3} />
       <Windows glass={glass} from={[2.51, 0.7, 2]} columns={5} rows={2} side />
       <Windows glass={glass} from={[1.05, 0.7, 2.41]} columns={2} rows={2} gap={0.8} />
@@ -168,12 +191,12 @@ const SHAPES: Record<PlaceInfo["id"], (glass: Glass) => ReactNode> = {
   ),
   homes: (glass) => (
     <>
-      <House at={[-1.8, -1.6]} color={STONE} glass={glass} />
+      <House at={[-1.8, -1.6]} color={STONE} roof="#b84c3e" glass={glass} />
       <House at={[0.3, -1.8]} color={BRICK} glass={glass} />
-      <House at={[2.2, -1.3]} color="#8d9a8c" glass={glass} />
-      <House at={[-1.9, 1]} color="#b98a63" glass={glass} />
-      <House at={[0.2, 1.4]} color="#8d9a8c" glass={glass} />
-      <House at={[2.1, 1.2]} color={STONE} glass={glass} />
+      <House at={[2.2, -1.3]} color="#a9bf9d" roof="#4f7f8c" glass={glass} />
+      <House at={[-1.9, 1]} color="#e0a76c" glass={glass} />
+      <House at={[0.2, 1.4]} color="#a9bf9d" glass={glass} />
+      <House at={[2.1, 1.2]} color={STONE} roof="#b84c3e" glass={glass} />
     </>
   ),
 };
