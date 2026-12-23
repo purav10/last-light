@@ -37,7 +37,7 @@ export function Dominoes() {
         <p>
           <strong>{working === 1 ? "point" : "points"} today</strong>
           {broken === null ? "Everything works. Pick a place to break it."
-            : stopped.length === 0 ? `Only the ${placeName(broken).toLowerCase()} stops.`
+            : stopped.length === 0 ? `Only the ${placeName(broken).toLowerCase()} ${broken === "homes" ? "stop" : "stops"}.`
             : `The ${placeName(broken).toLowerCase()} takes ${list(stopped)} with it.`}
         </p>
         <button className="quiet" onClick={() => choose(null)} disabled={broken === null}>Rebuild</button>
