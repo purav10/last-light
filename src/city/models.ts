@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-export type PersonName = "keeper" | "operator" | "survivor" | "mayor" | "man" | "woman" | "farmer" | "baker";
+export type PersonName = "keeper" | "operator" | "survivor" | "mayor" | "man" | "farmer" | "boy";
 export type Prop =
   | "windmill" | "watermill" | "market" | "infirmary" | "castle" | "home_a" | "home_b" | "home_c"
   | "ruin" | "scaffolding" | "grain" | "tree_a" | "tree_b" | "trees" | "rock" | "hills" | "mountain"
@@ -104,6 +104,12 @@ export function usePropCopies(parts: Part[], material: MeshStandardMaterial): Ob
   }), [scene, parts, material]);
 }
 
+/** Leg length, where 1 is the body the movements were made for. */
+export function useLegs(name: PersonName) {
+  const { scene } = useGLTF(personFile(name), false, false);
+  return scene.getObjectByName("person")?.scale.y ?? 1;
+}
+
 /** Everyone shares one skeleton, so one file of movements fits every body. */
 export function usePerson(name: PersonName, tint?: string) {
   const { scene } = useGLTF(personFile(name), false, false);
@@ -123,7 +129,7 @@ export function usePerson(name: PersonName, tint?: string) {
   return { body, animations };
 }
 
-for (const name of ["keeper", "operator", "survivor", "mayor", "man", "woman", "farmer", "baker"] satisfies PersonName[]) {
+for (const name of ["keeper", "operator", "survivor", "mayor", "man", "farmer", "boy"] satisfies PersonName[]) {
   useGLTF.preload(personFile(name), false, false);
 }
 useGLTF.preload(MOVES, false, false);
