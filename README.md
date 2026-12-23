@@ -23,7 +23,7 @@ Reports can lie, so each day you visit one place to see the truth. Every working
 
 ## Is it fair?
 
-- **No dice during play.** The starting village and its storms are random. After that, the same choices always give the same result.
+- **No dice during play.** Luck only decides the starting village and when its storms come. In the same village, the same choices always give the same result.
 - **Every number is published**, and the rules page reads them from the same constants the game uses.
 - **It is tested with bots** that see only what a player sees. Over 60 villages:
 
@@ -50,7 +50,7 @@ The rules know nothing about the graphics, so tests and bots can play whole game
 
 Some problems that were interesting to solve:
 
-- **Managers that find loopholes.** Nobody scripted the cheating. Each manager adds up what every choice is worth in coins and takes the best one.
+- **Managers that find loopholes.** Nothing tells them when to cheat. Each manager adds up what every choice, honest or not, is worth in coins and takes the best one.
 - **Villagers that shook when they met.** Both kept changing which way to step aside. Now they look ahead, pass on the right and stick to a side. A test watches the whole village for two minutes to keep it that way. See [`motion.ts`](src/city/motion.ts).
 - **A page with four 3D scenes that still scrolls smoothly.** Scenes are built one at a time before you reach them, and only the largest one on screen moves. See [`stage.ts`](src/guide/stage.ts).
 
