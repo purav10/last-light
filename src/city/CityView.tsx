@@ -1,6 +1,6 @@
 import { OrthographicCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Suspense, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Color, MathUtils, Vector3, type DirectionalLight, type Group, type HemisphereLight, type OrthographicCamera as Ortho } from "three";
 import { LAST_DAY } from "../sim/day.ts";
 import { PLACES, type City, type PlaceId } from "../sim/city.ts";
@@ -10,6 +10,7 @@ import { findPlace, isWorking } from "../sim/failure.ts";
 import { stormAhead } from "../sim/storms.ts";
 import { actFor, targetFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
+import { useCalm } from "./calm.ts";
 import { Ground } from "./Ground.tsx";
 import { LABEL_SPOT, onScreen, POSITIONS, REST, WORK } from "./layout.ts";
 import { Manager } from "./Manager.tsx";
@@ -19,6 +20,14 @@ import { Spot } from "./Spot.tsx";
 import { Storm } from "./Storm.tsx";
 import { thoughtFor } from "./thoughts.ts";
 import { Villagers } from "./Villagers.tsx";
+
+/** A fixed view of part of the village, in place of the one that makes room for the controls. */
+export interface Shot {
+  /** The middle of these places is the middle of the picture. Leave it out for the whole village. */
+  between?: PlaceId[];
+  across: number;
+  tall: number;
+}
 
 interface Props {
   city: City;
@@ -34,23 +43,19 @@ interface Props {
   focus?: PlaceId | null;
   /** Height of the controls covering the bottom of the view, in pixels. */
   covered?: number;
+  shot?: Shot;
+  /** Stops drawing, for when nobody can see it. */
+  asleep?: boolean;
   canVisit?: boolean;
   pointed?: PlaceId | null;
   onPoint?: (place: PlaceId | null) => void;
   onVisit?: (place: PlaceId) => void;
 }
 
-const motionQuery = () => window.matchMedia("(prefers-reduced-motion: reduce)");
-const watchMotion = (onChange: () => void) => {
-  const query = motionQuery();
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-
 const didVisit = ({ type }: CityEvent) => type === "visited" || type === "caught";
 
-export function CityView({ city, today, decisions, plans, rate, intro = false, focus = null, covered = 0, canVisit = false, pointed = null, onPoint, onVisit }: Props) {
-  const calm = useSyncExternalStore(watchMotion, () => motionQuery().matches);
+export function CityView({ city, today, decisions, plans, rate, intro = false, focus = null, covered = 0, shot, asleep = false, canVisit = false, pointed = null, onPoint, onVisit }: Props) {
+  const calm = useCalm();
   const time = useRef(0);
   const signs = useRef<HTMLDivElement>(null);
   const speech = useRef<HTMLDivElement>(null);
@@ -64,10 +69,10 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
 
   return (
     <div className="city" data-pointing={canVisit && pointed !== null}>
-      <Canvas flat shadows="percentage" dpr={[1, 1.5]} role="img"
+      <Canvas flat frameloop={asleep ? "never" : "always"} shadows="percentage" dpr={[1, 1.5]} role="img"
         aria-label={stopped.length ? `The village. Stopped: ${stopped.join(", ")}.` : "The village. Everything is working."}>
         <DayClock day={city.day} rate={rate} time={time} />
-        <Camera intro={intro} focus={focus} covered={covered} calm={calm} />
+        <Camera intro={intro} focus={focus} covered={covered} shot={shot} calm={calm} />
         <PlaceSigns signs={signs} />
         <Speech bubble={speech} speaker={thought?.place ?? null} />
         <Daylight day={city.day} />
@@ -172,7 +177,7 @@ const EYE = new Vector3(40, 36, 40);
 const FLATTENED = 0.537;
 const VILLAGE_CENTRE: [right: number, down: number] = [-0.6, -2.6];
 
-function Camera({ intro, focus, covered, calm }: { intro: boolean; focus: PlaceId | null; covered: number; calm: boolean }) {
+function Camera({ intro, focus, covered, shot, calm }: { intro: boolean; focus: PlaceId | null; covered: number; shot?: Shot; calm: boolean }) {
   const { width, height } = useThree((state) => state.size);
   const camera = useRef<Ortho>(null);
   const aim = useRef<{ right: number; down: number; zoom: number }>(undefined);
@@ -185,7 +190,13 @@ function Camera({ intro, focus, covered, calm }: { intro: boolean; focus: PlaceI
     let zoom = fit;
     let [right, down] = VILLAGE_CENTRE;
     let shift = (bottom - top) / 2;
-    if (intro) {
+    if (shot) {
+      zoom = Math.min(width / shot.across, height / shot.tall);
+      const spots = (shot.between ?? []).map((id) => POSITIONS[id]);
+      const middle = (of: (x: number, z: number) => number) => spots.reduce((sum, [x, z]) => sum + of(x, z) * Math.SQRT1_2, 0) / spots.length;
+      if (spots.length > 0) [right, down] = [middle((x, z) => x - z), middle((x, z) => x + z)];
+      shift = 0;
+    } else if (intro) {
       zoom = phone ? fit * 1.05 : Math.max(fit, width / 38);
       right -= phone ? 0 : (width * 0.235) / zoom;
       shift = phone ? height * 0.17 : 0;

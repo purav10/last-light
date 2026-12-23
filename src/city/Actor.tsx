@@ -1,6 +1,6 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Group } from "three";
+import type { Group, Scene } from "three";
 import { OBSTACLES, type Point } from "./layout.ts";
 import type { PersonName } from "./models.ts";
 import { around, distance, giveWay, lookAt, newBody, walkTo, type Body } from "./motion.ts";
@@ -35,7 +35,13 @@ const SPRINT_FROM = 6.2;
 const ARRIVED = 0.06;
 const PASSED = 0.7;
 
-const crowd = new Set<Body>();
+/** Everyone in the same scene, so that they can step around each other. */
+const crowds = new WeakMap<Scene, Set<Body>>();
+function crowdIn(scene: Scene): Set<Body> {
+  const crowd = crowds.get(scene) ?? new Set();
+  crowds.set(scene, crowd);
+  return crowd;
+}
 
 function gait(speed: number, carry: Thing | undefined, formal: boolean): Performance {
   const clip = speed > SPRINT_FROM ? "Sprint_Loop" : speed > JOG_FROM ? "Jog_Fwd_Loop" : carry && carry !== "beam" ? "Walk_Carry_Loop" : formal ? "Walk_Formal_Loop" : "Walk_Loop";
@@ -58,6 +64,7 @@ interface Props {
 /** A person with things to do. They finish one step before starting the next, and never teleport. */
 export function Actor({ name, steps, routine, start, rate, calm, tint, children }: Props) {
   const root = useRef<Group>(null);
+  const crowd = crowdIn(useThree((state) => state.scene));
   const [body] = useState(() => newBody(start));
   const performance = useRef<Performance>({ clip: "Idle_Loop", speed: 1 });
   const at = useRef({ steps, routine, index: 0, passed: 0, elapsed: 0 });
@@ -66,7 +73,7 @@ export function Actor({ name, steps, routine, start, rate, calm, tint, children 
   useEffect(() => {
     crowd.add(body);
     return () => { crowd.delete(body); };
-  }, [body]);
+  }, [body, crowd]);
 
   useFrame((_, frame) => {
     const now = at.current;
