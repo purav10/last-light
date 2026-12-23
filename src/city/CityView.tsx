@@ -12,6 +12,7 @@ import { actFor, targetFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
 import { useCalm } from "./calm.ts";
 import { WarmUp } from "./WarmUp.tsx";
+import { SHAKE } from "./wreck.ts";
 import { Ground } from "./Ground.tsx";
 import { LABEL_SPOT, onScreen, POSITIONS, REST, WORK } from "./layout.ts";
 import { Manager } from "./Manager.tsx";
@@ -80,7 +81,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
         <Speech bubble={speech} speaker={thought?.place ?? null} />
         <Daylight day={city.day} />
         <Suspense fallback={null}>
-          <Shaken strong={failed.length > 0 && !calm} time={time}>
+          <Shaken day={failed.length > 0 && !calm ? city.day : null}>
             <Ground />
             {PLACES.map(({ id }) => {
               const place = findPlace(city, id);
@@ -93,7 +94,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
                     onPointerOut={() => onPoint?.(null)}
                   >
                     <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
-                      justFailed={failed.includes(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} settled={onReady !== undefined} />
+                      failing={failed.indexOf(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} settled={onReady !== undefined} />
                   </group>
                   <Manager place={place} day={city.day} act={act} target={targetFor(place, today)} justFailed={failed.includes(id)} rate={rate} calm={calm} />
                   <Spot place={id} chosen={city.visit === id} hinted={canVisit && pointed === id} calm={calm} />
@@ -104,7 +105,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
             <Mayor place={city.visit ?? visited?.place ?? null} visiting={!city.visit && visited !== undefined} calm={calm} />
             {storm && <Storm key={storm.day} place={storm.place} daysAway={storm.day - city.day} time={time} rate={rate} calm={calm} />}
           </Shaken>
-          {onReady && <WarmUp onReady={onReady} />}
+          <WarmUp onReady={onReady} />
         </Suspense>
       </Canvas>
       <div ref={signs} className="signs" data-hidden={intro} inert={intro}>
@@ -167,12 +168,16 @@ function Daylight({ day }: { day: number }) {
   );
 }
 
-function Shaken({ strong, time, children }: { strong: boolean; time: RefObject<number>; children: ReactNode }) {
+/** Jolts the whole village at the moment the first place bursts. */
+function Shaken({ day, children }: { day: number | null; children: ReactNode }) {
   const world = useRef<Group>(null);
-  useFrame(() => {
-    const t = time.current;
-    const force = strong ? Math.max(0, 0.7 - t) * 0.22 : 0;
-    world.current?.position.set(Math.sin(t * 61) * force, Math.sin(t * 47) * force, 0);
+  const since = useRef({ day, seconds: 9 });
+  useFrame((_, frame) => {
+    const jolt = since.current;
+    if (jolt.day !== day) Object.assign(jolt, { day, seconds: day === null ? 9 : -SHAKE });
+    jolt.seconds += Math.min(frame, 0.1);
+    const force = jolt.seconds > 0 ? Math.max(0, 0.5 - jolt.seconds) * 0.4 : 0;
+    world.current?.position.set(Math.sin(jolt.seconds * 61) * force, Math.sin(jolt.seconds * 47) * force, 0);
   });
   return <group ref={world}>{children}</group>;
 }

@@ -5,7 +5,7 @@ import { Mesh, type Material, type Texture } from "three";
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /** Hands the graphics card its programs and pictures a little at a time, so the first drawing is not a freeze. */
-export function WarmUp({ onReady }: { onReady: () => void }) {
+export function WarmUp({ onReady }: { onReady?: () => void }) {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
     let left = false;
@@ -21,7 +21,7 @@ export function WarmUp({ onReady }: { onReady: () => void }) {
         gl.initTexture(picture);
       }
       await gl.compileAsync(scene, camera);
-      if (!left) onReady();
+      if (!left) onReady?.();
     };
     void prepare();
     return () => { left = true; };

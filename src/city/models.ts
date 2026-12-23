@@ -71,16 +71,37 @@ export function useTone(tone: Tone): MeshStandardMaterial {
   }, [materials, tone]);
 }
 
+function copyOf(scene: Object3D, name: Prop, material: MeshStandardMaterial): Object3D {
+  const source = scene.getObjectByName(name);
+  if (!source) throw new Error(`village.glb has no model called ${name}`);
+  const copy = source.clone(true);
+  castShadows(copy);
+  copy.traverse((node) => { if (node instanceof Mesh) node.material = material; });
+  return copy;
+}
+
 export function useProp(name: Prop, material: MeshStandardMaterial): Object3D {
   const { scene } = useGLTF(VILLAGE, false, false);
-  return useMemo(() => {
-    const source = scene.getObjectByName(name);
-    if (!source) throw new Error(`village.glb has no model called ${name}`);
-    const copy = source.clone(true);
-    castShadows(copy);
-    copy.traverse((node) => { if (node instanceof Mesh) node.material = material; });
+  return useMemo(() => copyOf(scene, name, material), [scene, name, material]);
+}
+
+export interface Part {
+  model: Prop;
+  at: [number, number, number];
+  scale: number;
+  turn?: number;
+}
+
+/** One copy for each part, already standing where it belongs. */
+export function usePropCopies(parts: Part[], material: MeshStandardMaterial): Object3D[] {
+  const { scene } = useGLTF(VILLAGE, false, false);
+  return useMemo(() => parts.map(({ model, at, scale, turn = 0 }) => {
+    const copy = copyOf(scene, model, material);
+    copy.position.set(...at);
+    copy.rotation.set(0, turn, 0);
+    copy.scale.setScalar(scale);
     return copy;
-  }, [scene, name, material]);
+  }), [scene, parts, material]);
 }
 
 /** Everyone shares one skeleton, so one file of movements fits every body. */
