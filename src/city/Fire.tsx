@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import { MathUtils, type Group, type PointLight } from "three";
+import { MathUtils, type Group } from "three";
 import type { Vector } from "./shapes.tsx";
 
 const FLAMES = [
@@ -14,7 +14,6 @@ const FLAMES = [
 /** `strength` runs from 0 (out) to 1 (blazing). */
 export function Fire({ at, strength, rate, calm }: { at: Vector; strength: number; rate: number; calm: boolean }) {
   const flames = useRef<Group>(null);
-  const light = useRef<PointLight>(null);
   const clock = useRef(at[0] * 3);
   const shown = useRef(0);
 
@@ -22,7 +21,6 @@ export function Fire({ at, strength, rate, calm }: { at: Vector; strength: numbe
     const delta = Math.min(frame, 0.1);
     clock.current += calm ? 0 : delta * Math.min(1, rate);
     shown.current = MathUtils.damp(shown.current, strength, strength === 0 ? 14 : 4, delta);
-    if (light.current) light.current.intensity = shown.current * 16;
     if (!flames.current) return;
     flames.current.visible = shown.current > 0.02;
     flames.current.scale.setScalar(Math.max(0.001, 0.35 + shown.current) * Math.min(1, shown.current * 12));
@@ -45,7 +43,6 @@ export function Fire({ at, strength, rate, calm }: { at: Vector; strength: numbe
           </mesh>
         ))}
       </group>
-      <pointLight ref={light} position={[0, 0.9, 0.7]} color="#ff8a3a" distance={6} decay={1.6} intensity={0} />
     </group>
   );
 }

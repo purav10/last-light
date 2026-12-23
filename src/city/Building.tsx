@@ -20,6 +20,8 @@ const RISE_ORDER: PlaceId[] = ["market", "windmill", "homes", "watermill", "infi
 const FRESH = new Color("#ffffff");
 const WORN = new Color("#b39a8c");
 const STOPPED = new Color("#8b8d99");
+const LAMPLIGHT = new Color("#ffc56b");
+const FIRELIGHT = new Color("#ff8a3a");
 
 interface Part {
   model: Prop;
@@ -91,7 +93,11 @@ export function Building({ place, day, act, working, justFailed, loosened, time,
     const wear = MathUtils.clamp((place.trueWear - WORN_FROM) / 40, 0, 1);
     const target = working ? FRESH : STOPPED;
     tint.color.lerp(target.clone().lerp(WORN, working ? wear : 0), 1 - Math.exp(-delta * 5));
-    if (lamp.current) lamp.current.intensity = MathUtils.damp(lamp.current.intensity, working ? Math.max(0, day / LAST_DAY - 0.55) * 20 : 0, 6, delta);
+    if (lamp.current) {
+      const evening = working ? Math.max(0, day / LAST_DAY - 0.55) * 20 : 0;
+      lamp.current.intensity = MathUtils.damp(lamp.current.intensity, Math.max(evening, heat * 26), 5, delta);
+      lamp.current.color.lerp(heat > 0 ? FIRELIGHT : LAMPLIGHT, 1 - Math.exp(-delta * 5));
+    }
 
     collapse.current = MathUtils.damp(collapse.current, broken ? 1 : 0, broken ? 11 : 5, delta);
     const { work, end } = timingFor(act);
@@ -134,7 +140,8 @@ export function Building({ place, day, act, working, justFailed, loosened, time,
       {FIRES[id].map((at, i) => (
         <Fire key={i} at={at} strength={i === 0 ? heat : Math.max(0, heat * 1.6 - 0.6)} rate={rate} calm={calm} />
       ))}
-      <pointLight ref={lamp} position={[0.6, 1.7, 2.4]} color="#ffc56b" distance={6} decay={1.6} intensity={0} />
+      {/* One light does for both lamp and fire, because every light slows down every pixel. */}
+      <pointLight ref={lamp} position={[0.6, 1.7, 2.4]} color="#ffc56b" distance={7} decay={1.6} intensity={0} />
       {heat > 0.35 && !calm && <Smoke at={FIRES[id][0]!} color="#6d6a72" rate={rate} />}
       {broken && !calm && <Smoke at={[0, 1.2, -0.4]} color="#55535c" rate={rate} thick />}
       {justFailed && !calm && <Burst time={time} />}
