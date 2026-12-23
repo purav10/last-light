@@ -33,7 +33,7 @@ export function Lab() {
   return (
     <div className="lab">
       <div className="stage">
-        <Scene city={outcome.city} today={outcome.today} intro shot={SHOT} />
+        <Scene order={3} city={outcome.city} today={outcome.today} intro shot={SHOT} />
         <dl className="claims" data-lying={report > truth}>
           <div><dt>The market reports</dt><dd>{report}%</dd></div>
           <div><dt>The truth</dt><dd>{truth}%</dd></div>

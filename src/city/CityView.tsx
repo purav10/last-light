@@ -11,6 +11,7 @@ import { stormAhead } from "../sim/storms.ts";
 import { actFor, targetFor } from "./acts.ts";
 import { Building } from "./Building.tsx";
 import { useCalm } from "./calm.ts";
+import { WarmUp } from "./WarmUp.tsx";
 import { Ground } from "./Ground.tsx";
 import { LABEL_SPOT, onScreen, POSITIONS, REST, WORK } from "./layout.ts";
 import { Manager } from "./Manager.tsx";
@@ -46,6 +47,8 @@ interface Props {
   shot?: Shot;
   /** Stops drawing, for when nobody can see it. */
   asleep?: boolean;
+  /** Built out of sight: buildings are already standing, and `onReady` tells when it can be shown without a hitch. */
+  onReady?: () => void;
   canVisit?: boolean;
   pointed?: PlaceId | null;
   onPoint?: (place: PlaceId | null) => void;
@@ -54,7 +57,7 @@ interface Props {
 
 const didVisit = ({ type }: CityEvent) => type === "visited" || type === "caught";
 
-export function CityView({ city, today, decisions, plans, rate, intro = false, focus = null, covered = 0, shot, asleep = false, canVisit = false, pointed = null, onPoint, onVisit }: Props) {
+export function CityView({ city, today, decisions, plans, rate, intro = false, focus = null, covered = 0, shot, asleep = false, onReady, canVisit = false, pointed = null, onPoint, onVisit }: Props) {
   const calm = useCalm();
   const time = useRef(0);
   const signs = useRef<HTMLDivElement>(null);
@@ -90,7 +93,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
                     onPointerOut={() => onPoint?.(null)}
                   >
                     <Building place={place} day={city.day} act={act} working={isWorking(city, id)}
-                      justFailed={failed.includes(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} />
+                      justFailed={failed.includes(id)} loosened={today.some((event) => event.type === "loosened" && event.place === id)} time={time} rate={rate} calm={calm} settled={onReady !== undefined} />
                   </group>
                   <Manager place={place} day={city.day} act={act} target={targetFor(place, today)} justFailed={failed.includes(id)} rate={rate} calm={calm} />
                   <Spot place={id} chosen={city.visit === id} hinted={canVisit && pointed === id} calm={calm} />
@@ -101,6 +104,7 @@ export function CityView({ city, today, decisions, plans, rate, intro = false, f
             <Mayor place={city.visit ?? visited?.place ?? null} visiting={!city.visit && visited !== undefined} calm={calm} />
             {storm && <Storm key={storm.day} place={storm.place} daysAway={storm.day - city.day} time={time} rate={rate} calm={calm} />}
           </Shaken>
+          {onReady && <WarmUp onReady={onReady} />}
         </Suspense>
       </Canvas>
       <div ref={signs} className="signs" data-hidden={intro} inert={intro}>

@@ -30,7 +30,7 @@ export function Dominoes() {
 
   return (
     <div className="dominoes">
-      <Scene city={city} today={today} shot={SHOT} canVisit pointed={pointed} onPoint={setPointed}
+      <Scene order={1} city={city} today={today} shot={SHOT} canVisit pointed={pointed} onPoint={setPointed}
         onVisit={(id) => choose(id === broken ? null : id)} />
       <div className="tally" aria-live="polite">
         <b data-bad={working < PLACES.length}>{working}</b>

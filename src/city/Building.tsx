@@ -67,6 +67,8 @@ interface Props {
   time: RefObject<number>;
   rate: number;
   calm: boolean;
+  /** Already standing when first seen, instead of springing up. */
+  settled: boolean;
 }
 
 function springUp(t: number): number {
@@ -74,13 +76,13 @@ function springUp(t: number): number {
   return t >= 1 ? 1 : 1 - Math.cos(t * Math.PI * 2.6) * Math.exp(-5.5 * t);
 }
 
-export function Building({ place, day, act, working, justFailed, loosened, time, rate, calm }: Props) {
+export function Building({ place, day, act, working, justFailed, loosened, time, rate, calm, settled }: Props) {
   const body = useRef<Group>(null);
   const intact = useRef<Group>(null);
   const ruin = useRef<Group>(null);
   const scaffold = useRef<Group>(null);
   const lamp = useRef<PointLight>(null);
-  const age = useRef(calm ? 9 : 0);
+  const age = useRef(calm || settled ? 9 : 0);
   const collapse = useRef(0);
   const tint = useTone("building");
   const { id } = place;

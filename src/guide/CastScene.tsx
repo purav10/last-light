@@ -2,7 +2,7 @@
 
 import { PerspectiveCamera, View } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Suspense, useRef, type RefObject } from "react";
+import { Suspense, useCallback, useRef, type RefObject } from "react";
 import type { PerspectiveCamera as Lens } from "three";
 import { Cape } from "../city/Cape.tsx";
 import { useCalm } from "../city/calm.ts";
@@ -10,6 +10,7 @@ import type { PersonName } from "../city/models.ts";
 import { newBody } from "../city/motion.ts";
 import { Person, type Clip, type Performance } from "../city/Person.tsx";
 import { THINGS } from "../city/Things.tsx";
+import { WarmUp } from "../city/WarmUp.tsx";
 
 export type Role = Extract<PersonName, "mayor" | "keeper" | "operator" | "survivor">;
 
@@ -23,16 +24,21 @@ const HABITS: Record<Role, { turn: number; clips: [Clip, number][] }> = {
 const STANDING = { ...newBody([0, 0]), speed: 0.7 };
 
 /** One canvas behind all four panels, with each person drawn inside their own. */
-export function CastScene({ panels, asleep }: { panels: Record<Role, RefObject<HTMLDivElement | null>>; asleep: boolean }) {
+export function CastScene({ panels, asleep, onReady }: { panels: Record<Role, RefObject<HTMLDivElement | null>>; asleep: boolean; onReady: () => void }) {
   const calm = useCalm();
+  const dressed = useRef(0);
+  const onDressed = useCallback(() => {
+    dressed.current += 1;
+    if (dressed.current === Object.keys(HABITS).length) onReady();
+  }, [onReady]);
   return (
-    <Canvas className="cast-canvas" flat dpr={[1, 1.75]} frameloop={asleep ? "never" : "always"} aria-hidden>
+    <Canvas className="cast-canvas" flat dpr={[1, 1.5]} frameloop={asleep ? "never" : "always"} aria-hidden>
       {(Object.keys(HABITS) as Role[]).map((role) => (
         <View key={role} track={panels[role] as RefObject<HTMLElement>}>
           <Portrait />
           <hemisphereLight args={["#ffffff", "#e6dcc8", 2]} />
           <directionalLight position={[-3, 5, 4]} intensity={1.7} color="#fff4dc" />
-          <Suspense fallback={null}><Figure role={role} calm={calm} /></Suspense>
+          <Suspense fallback={null}><Figure role={role} calm={calm} /><WarmUp onReady={onDressed} /></Suspense>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} scale={[0.62, 0.42, 1]}>
             <circleGeometry args={[1, 40]} />
             <meshBasicMaterial color="#1b1f14" transparent opacity={0.2} />

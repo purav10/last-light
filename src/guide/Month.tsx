@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { useCalm } from "../city/calm.ts";
 import { SunPath } from "../game/SunPath.tsx";
 import { LAST_DAY } from "../sim/day.ts";
-import { useInView } from "./use-in-view.ts";
+import { useVisible } from "./stage.ts";
 
 const DAY_MS = 420;
 const NOTHING: never[] = [];
 
 /** The sun crosses the sky once, then starts the month again. */
 export function Month() {
-  const { ref, visible } = useInView<HTMLDivElement>();
+  const { ref, visible } = useVisible<HTMLDivElement>();
   const calm = useCalm();
   const [day, setDay] = useState(12);
   useEffect(() => {

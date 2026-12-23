@@ -7,7 +7,7 @@ import { GUILT, type Temperament } from "../sim/city.ts";
 import { TRAITS } from "../sim/moves.ts";
 import { HONEST_DAYS_AFTER_VISIT, VISIT_REPAIR } from "../sim/visits.ts";
 import type { Role } from "./CastScene.tsx";
-import { useInView } from "./use-in-view.ts";
+import { useStage } from "./stage.ts";
 
 const CastScene = dynamic(() => import("./CastScene.tsx").then((module) => module.CastScene), { ssr: false });
 
@@ -23,7 +23,7 @@ const count = (value: number, unit: string) => (value === 1 ? `1 ${unit}` : `${v
 const MOST = 4;
 
 export function Cast() {
-  const { ref, near, visible } = useInView<HTMLDivElement>();
+  const { ref, built, awake, onReady } = useStage<HTMLDivElement>(2);
   const panels: Record<Role, RefObject<HTMLDivElement | null>> = {
     mayor: useRef(null), keeper: useRef(null), operator: useRef(null), survivor: useRef(null),
   };
@@ -55,7 +55,7 @@ export function Cast() {
           </div>
         </article>
       ))}
-      {near && <CastScene panels={panels} asleep={!visible} />}
+      {built && <CastScene panels={panels} asleep={!awake} onReady={onReady} />}
     </div>
   );
 }
