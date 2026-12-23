@@ -1,7 +1,7 @@
 import type { Place, PlaceId, Temperament } from "../sim/city.ts";
 import type { Act } from "./acts.ts";
-import { HURRY, SPRINT, type Step } from "./Actor.tsx";
-import { near, REST, VISIT_SPOTS, WORK, type Point } from "./layout.ts";
+import { near, PLAZA, REST, roadTo, VISIT_SPOTS, WORK, type Point } from "./layout.ts";
+import { HURRY, SPRINT, type Step } from "./steps.ts";
 
 export const NEGLECTED_FROM_WEAR = 55;
 const SIDE: Point = [2.7, 0.9];
@@ -88,4 +88,21 @@ export function managerRoutine(place: Place, manager: Temperament): Step[] {
     ],
   };
   return routines[manager];
+}
+
+export const MAYOR_HOME: Point = [PLAZA[0] + 1.3, PLAZA[1] + 0.9];
+const STROLL: Point = [PLAZA[0] + 2.2, PLAZA[1] - 1];
+
+/** The mayor hurries to whichever place was chosen, and strolls around the plaza until then. */
+export function mayorRoutine(place: PlaceId | null, visiting: boolean): Step[] {
+  if (!place) {
+    return [
+      { to: MAYOR_HOME, look: [MAYOR_HOME[0] + 2, MAYOR_HOME[1] + 2], clip: "Idle_Loop", seconds: 4 },
+      { to: STROLL, look: [STROLL[0] + 3, STROLL[1] + 1], clip: "Idle_FoldArms_Loop", seconds: 3 },
+    ];
+  }
+  return [{
+    to: near(place, VISIT_SPOTS[place]), via: roadTo(place).slice(0, 2), pace: HURRY,
+    look: near(place, visiting ? REST : [0, 0]), clip: visiting ? "Idle_Talking_Loop" : "Idle_FoldArms_Loop", seconds: 1e6,
+  }];
 }

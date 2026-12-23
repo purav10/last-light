@@ -48,8 +48,8 @@ test("two people meeting on a road get past each other", () => {
   const [goalA, goalB]: Point[] = [[8, 30], [0, 30]];
   let closest = Infinity;
   for (let t = 0; t < 10; t += FRAME) {
-    walkTo(a, giveWay(a, goalA!, [a, b]), 1.9, FRAME);
-    walkTo(b, giveWay(b, goalB!, [a, b]), 1.9, FRAME);
+    walkTo(a, giveWay(a, goalA!, [a, b], FRAME).target, 1.9, FRAME);
+    walkTo(b, giveWay(b, goalB!, [a, b], FRAME).target, 1.9, FRAME);
     closest = Math.min(closest, Math.hypot(a.x - b.x, a.z - b.z));
   }
   expect(distance(a, goalA!)).toBeLessThan(0.1);
