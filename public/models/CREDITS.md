@@ -7,6 +7,7 @@ Released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 | File | Author | Source | Changes |
 |---|---|---|---|
 | `people/keeper.glb` | [eugeen](https://sketchfab.com/eugeen) | [Stylized Hand Painted Dwarf](https://sketchfab.com/3d-models/fc646e1620c9410dabe439cfe327da9c) | Given a skeleton, resized |
+| `people/survivor.glb` | [JoshyClintoon](https://sketchfab.com/JoshyClintoon) | [Stylized Pirate](https://sketchfab.com/3d-models/193d614d8f2c4df9b58809c96ef92987) | Given a skeleton, resized, brightened |
 
 ## Free of any conditions
 
