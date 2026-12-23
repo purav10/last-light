@@ -129,6 +129,8 @@ Next.js + TypeScript, Three.js (through React Three Fiber) for the city, Postgre
 
 ## 6. The interface
 
+**Two pages:** `/` teaches the rules by letting you break places and test the pay on one manager with the real rules. `/play` is the game.
+
 Goal Diggers is the reference for layout and polish, not for code or art. Its repo has no overall licence, so we write our own.
 
 - **City in the centre:** a village in an open meadow. Strong colour is saved for managers, fire, gold and signs.

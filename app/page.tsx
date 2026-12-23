@@ -1,5 +1,5 @@
-import { GameLoader } from "../src/game/GameLoader.tsx";
+import { GuidePage } from "../src/guide/GuidePage.tsx";
 
 export default function Page() {
-  return <GameLoader />;
+  return <GuidePage />;
 }
