@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Group, Scene } from "three";
 import type { Point } from "./layout.ts";
 import { useLegs, type PersonName } from "./models.ts";
@@ -40,11 +40,10 @@ interface Props {
   rate: number;
   calm: boolean;
   tint?: string;
-  children?: (body: Body) => ReactNode;
 }
 
 /** A person with things to do. They finish one step before starting the next, and never teleport. */
-export function Actor({ name, steps, routine, start, rate, calm, tint, children }: Props) {
+export function Actor({ name, steps, routine, start, rate, calm, tint }: Props) {
   const root = useRef<Group>(null);
   const crowd = crowdIn(useThree((state) => state.scene));
   const legs = useLegs(name);
@@ -78,7 +77,6 @@ export function Actor({ name, steps, routine, start, rate, calm, tint, children 
     <group ref={root} position={[start[0], 0.025, start[1]]} scale={PERSON_SIZE}>
       <Person name={name} performance={performance} tint={tint} tool={inHand && THINGS[thing]}
         cargo={thing && !inHand && thing !== "beam" && THINGS[thing]} shouldered={thing === "beam" && THINGS.beam} />
-      {children?.(body)}
     </group>
   );
 }

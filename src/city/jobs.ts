@@ -17,11 +17,11 @@ export interface Job {
 }
 
 export const JOBS: Job[] = [
-  { who: "man", tint: "#ffffff", from: "windmill", to: "market", cargo: "sack", spots: [0, 0], begins: 0.35 },
+  { who: "grandpa", tint: "#ffffff", from: "windmill", to: "market", cargo: "sack", spots: [0, 0], begins: 0.35 },
   { who: "boy", tint: "#ffffff", from: "watermill", to: "infirmary", cargo: "bucket", spots: [0, 0], begins: 0.6 },
   { who: "farmer", tint: "#ffffff", from: "market", to: "homes", cargo: "crate", spots: [1, 0], begins: 0.55 },
-  { who: "man", tint: "#dfe6f0", from: "windmill", to: "homes", cargo: "sack", spots: [1, 1], begins: 0.8 },
-  { who: "farmer", tint: "#f0dcc4", from: "watermill", to: "homes", cargo: "bucket", spots: [1, 2], begins: 0.2 },
+  { who: "man", tint: "#ffffff", from: "windmill", to: "homes", cargo: "sack", spots: [1, 1], begins: 0.8 },
+  { who: "grandma", tint: "#ffffff", from: "watermill", to: "homes", cargo: "bucket", spots: [1, 2], begins: 0.2 },
   { who: "boy", tint: "#dfe3d6", from: "market", to: "infirmary", cargo: "crate", spots: [2, 1], begins: 0.3 },
   { who: "man", tint: "#f0e2c8", from: "windmill", to: "infirmary", cargo: "sack", spots: [2, 2], begins: 0.9 },
 ];

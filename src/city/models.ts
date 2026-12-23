@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { CanvasTexture, Mesh, MeshStandardMaterial, SRGBColorSpace, type Object3D, type Texture } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-export type PersonName = "keeper" | "operator" | "survivor" | "mayor" | "man" | "farmer" | "boy";
+export type PersonName = "keeper" | "operator" | "survivor" | "mayor" | "man" | "farmer" | "boy" | "grandma" | "grandpa";
 export type Prop =
   | "windmill" | "watermill" | "market" | "infirmary" | "castle" | "home_a" | "home_b" | "home_c"
   | "ruin" | "scaffolding" | "grain" | "tree_a" | "tree_b" | "trees" | "rock" | "hills" | "mountain"
@@ -129,7 +129,7 @@ export function usePerson(name: PersonName, tint?: string) {
   return { body, animations };
 }
 
-for (const name of ["keeper", "operator", "survivor", "mayor", "man", "farmer", "boy"] satisfies PersonName[]) {
+for (const name of ["keeper", "operator", "survivor", "mayor", "man", "farmer", "boy", "grandma", "grandpa"] satisfies PersonName[]) {
   useGLTF.preload(personFile(name), false, false);
 }
 useGLTF.preload(MOVES, false, false);

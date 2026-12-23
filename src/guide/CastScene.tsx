@@ -4,10 +4,8 @@ import { PerspectiveCamera, View } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useCallback, useRef, type RefObject } from "react";
 import type { PerspectiveCamera as Lens } from "three";
-import { Cape } from "../city/Cape.tsx";
 import { useCalm } from "../city/calm.ts";
 import type { PersonName } from "../city/models.ts";
-import { newBody } from "../city/motion.ts";
 import { Person, type Clip, type Performance } from "../city/Person.tsx";
 import { THINGS } from "../city/Things.tsx";
 import { WarmUp } from "../city/WarmUp.tsx";
@@ -20,8 +18,6 @@ const HABITS: Record<Role, { turn: number; clips: [Clip, number][] }> = {
   operator: { turn: -0.2, clips: [["Idle_FoldArms_Loop", 5], ["Idle_Talking_Loop", 4]] },
   survivor: { turn: -0.35, clips: [["Idle_No_Loop", 4], ["Idle_Loop", 3]] },
 };
-
-const STANDING = { ...newBody([0, 0]), speed: 0.7 };
 
 /** One canvas behind all four panels, with each person drawn inside their own. */
 export function CastScene({ panels, asleep, onReady }: { panels: Record<Role, RefObject<HTMLDivElement | null>>; asleep: boolean; onReady: () => void }) {
@@ -72,7 +68,6 @@ function Figure({ role, calm }: { role: Role; calm: boolean }) {
   return (
     <group rotation={[0, turn, 0]}>
       <Person name={role} performance={performance} tool={role === "keeper" && THINGS.hammer} />
-      {role === "mayor" && <Cape body={STANDING} calm={calm} />}
     </group>
   );
 }
