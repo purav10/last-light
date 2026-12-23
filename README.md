@@ -69,5 +69,5 @@ Then open http://localhost:3000. Run the tests with `npm test`.
 
 ## Credits
 
-3D models by [Quaternius](https://quaternius.itch.io) and [Kay Lousberg](https://github.com/KayKit-Game-Assets), released under CC0. Details are in [CREDITS.md](public/models/CREDITS.md).
+3D models by [Quaternius](https://quaternius.itch.io), [Kay Lousberg](https://github.com/KayKit-Game-Assets) and [eugeen](https://sketchfab.com/eugeen). Licences and changes are in [CREDITS.md](public/models/CREDITS.md).
 
