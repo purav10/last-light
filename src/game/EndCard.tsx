@@ -3,8 +3,10 @@ import { CASES } from "../sim/cases.ts";
 import { PLACES } from "../sim/city.ts";
 import { GOAL, LAST_DAY } from "../sim/day.ts";
 import type { GameState } from "./game-state.ts";
+import { LeadLine } from "./LeadChart.tsx";
+import { turningPoint } from "./pace.ts";
 import { bestWhatIf } from "./what-if.ts";
-import { CONTROLS } from "./words.ts";
+import { CONTROLS, placeName } from "./words.ts";
 
 const bestKey = (seed: number) => `last-light:best:2:${seed}`;
 
@@ -23,10 +25,12 @@ interface Props {
   onCases: () => void;
 }
 
-export function EndCard({ game: { city, seed, choices, cases }, onRestart, onCases }: Props) {
+export function EndCard({ game: { city, seed, choices, cases, scores, history }, onRestart, onCases }: Props) {
   const [best] = useState(() => readBest(seed));
   const idea = useMemo(() => bestWhatIf(seed, choices), [seed, choices]);
   const saved = city.score >= GOAL;
+  const turn = turningPoint(scores, history);
+  const broken = turn?.broken[0];
   const lie = city.places.reduce((most, place) => Math.max(most, place.trueWear - place.reportedWear), 0);
 
   useEffect(() => {
@@ -44,6 +48,10 @@ export function EndCard({ game: { city, seed, choices, cases }, onRestart, onCas
         <div><dt>The managers earned</dt><dd>{city.earned}</dd></div>
         <div data-good={saved}><dt>The village got</dt><dd>{city.score}</dd></div>
       </dl>
+      <LeadLine scores={scores} />
+      {turn && (
+        <p className="turn">{saved ? "You went ahead for good" : "You fell behind for good"} on day {turn.day}{!saved && broken && `, with the ${placeName(broken).toLowerCase()} broken`}.</p>
+      )}
       <p>{saved ? `You needed ${GOAL} of ${LAST_DAY * PLACES.length}.` : `${GOAL - city.score} short of the ${GOAL} that saves it.`}
         {lie > 0 && ` On the last day, someone was still hiding ${lie}% of damage.`}
         {best !== null && ` Your best here ${city.score > best ? "was" : "is"} ${best}.`}</p>

@@ -14,9 +14,12 @@ export function believedCity(city: City): City {
   return believed;
 }
 
-/** What each manager would do tomorrow if today's reports were true. A wrong forecast means someone is lying. */
-export function forecast(city: City): Decision[] {
+/** What each manager would do tomorrow, and the score it leads to, if today's reports were true. If it turns out wrong, someone is lying. */
+export function tomorrow(city: City): { decisions: Decision[]; score: number } {
   const decisions: Decision[] = [];
-  passDay(believedCity(city), (decision) => decisions.push(structuredClone(decision)));
-  return decisions;
+  const believed = believedCity(city);
+  passDay(believed, (decision) => decisions.push(structuredClone(decision)));
+  return { decisions, score: believed.score };
 }
+
+export const forecast = (city: City): Decision[] => tomorrow(city).decisions;

@@ -5,13 +5,14 @@ import { CityView } from "../city/CityView.tsx";
 import type { PlaceId } from "../sim/city.ts";
 import { CASES, type CaseId } from "../sim/cases.ts";
 import { LAST_DAY } from "../sim/day.ts";
-import { forecast } from "../sim/forecast.ts";
+import { tomorrow } from "../sim/forecast.ts";
 import { readCaseBook, saveCaseBook } from "./case-book.ts";
 import { CaseBookSheet } from "./CaseBookSheet.tsx";
 import { ControlPanel } from "./ControlPanel.tsx";
 import { EndCard } from "./EndCard.tsx";
 import { newGame, seedForDate, updateGame } from "./game-state.ts";
 import { HeadlineCard } from "./HeadlineCard.tsx";
+import { LeadChart } from "./LeadChart.tsx";
 import { Purse } from "./Purse.tsx";
 import { ReportPanel } from "./ReportPanel.tsx";
 import { RulesSheet } from "./RulesSheet.tsx";
@@ -24,6 +25,7 @@ const TICK_MS = 50;
 const HEADLINE_MS = 5000;
 const SLOW_MOTION = 0.12;
 const EVENING_FROM = 26;
+const NOTHING: never[] = [];
 
 export function Game() {
   const [game, dispatch] = useReducer(updateGame, null, () => newGame(seedForDate(new Date())));
@@ -36,7 +38,8 @@ export function Game() {
   const [oldCases, setOldCases] = useState(readCaseBook);
   const { city, phase } = game;
   const headline = game.headlines[0] ?? null;
-  const plans = useMemo(() => (city.day < LAST_DAY ? forecast(city) : []), [city]);
+  const next = useMemo(() => (city.day < LAST_DAY ? tomorrow(city) : null), [city]);
+  const plans = next?.decisions ?? NOTHING;
   const found = CASES.map(({ id }) => id).filter((id) => oldCases.includes(id) || game.cases[id] !== undefined);
   const running = phase === "playing" && !headline;
 
@@ -110,17 +113,18 @@ export function Game() {
         onVisit={(place) => dispatch({ type: "visit", place })}
       />
       <header className="sky">
-        <div>
+        <div className="corner">
           <h1>Last Light</h1>
           <nav>
             <button className="link" onClick={() => open("rules")}>The rules</button>
             <button className="link" onClick={() => open("cases")}>Case files {found.length}/{CASES.length}</button>
           </nav>
+          <LeadChart city={city} scores={game.scores} next={next?.score ?? null} />
+          <ReportPanel history={game.history} />
         </div>
         <SunPath day={city.day} history={game.history} />
         <Purse city={city} />
       </header>
-      <ReportPanel history={game.history} />
       {headline && phase !== "over" && (
         <HeadlineCard headline={headline} day={city.day} onClose={() => dispatch({ type: "closeHeadline" })} />
       )}

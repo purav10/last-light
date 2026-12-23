@@ -1,5 +1,6 @@
-import { GUILT, type Temperament } from "../sim/city.ts";
+import { GUILT, PLACES, type Temperament } from "../sim/city.ts";
 import { GOAL } from "../sim/day.ts";
+import { EASY_DAYS } from "./pace.ts";
 import { DARK_DAYS, HIDDEN_DAMAGE_SHARE, KNOCK_ON_WEAR, RESTORED_WEAR } from "../sim/failure.ts";
 import { BASE_FUNDING, DANGER_PAY, FUNDING_PER_PLACE, PAYDAY_EVERY, UNFUNDED_WEAR } from "../sim/managers.ts";
 import { dailyWear, GOOD_REPORT, HELP, HELP_FROM, PATCH, PRIDE_FROM, REPAIR, REPAIR_FROM, SABOTAGE, STEAL, STEAL_FROM, TRAITS, PAINT_EFFORT } from "../sim/moves.ts";
@@ -25,6 +26,7 @@ export function RuleNumbers() {
       <p>There are no dice. Each manager adds up what every choice is worth in coins and takes the best one. You can do the same sums.</p>
       <ul>
         <li>Score a point a day for each working place. <b>{GOAL} points saves the village.</b></li>
+        <li>The graph compares you with the pace that just reaches {GOAL}: {PLACES.length} points a day for the first {EASY_DAYS} days, then between 3 and 4.</li>
         <li>Every place loses {dailyWear(1)}% a day, and 1% more each week. At 0% it breaks for {DARK_DAYS} days, then returns at {health(RESTORED_WEAR)}.</li>
         <li>A breakdown costs the places that need it {KNOCK_ON_WEAR}%, plus {HIDDEN_DAMAGE_SHARE * 100}% of any damage that was hidden.</li>
         <li>Your visit shows the truth, mends {VISIT_REPAIR}%, and stops tricks for {HONEST_DAYS_AFTER_VISIT} days. At a broken place it saves a day.</li>

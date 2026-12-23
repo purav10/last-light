@@ -19,6 +19,8 @@ export interface GameState {
   decisions: Decision[];
   /** What the player chose on each day. With the seed, it is enough to replay the whole game. */
   choices: Choice[];
+  /** The score after each day, starting with day 0. */
+  scores: number[];
   cases: CaseBook;
   headlines: Headline[];
 }
@@ -35,7 +37,7 @@ export type GameAction =
 export function newGame(seed: number): GameState {
   const city = createCity(seed);
   city.controls = { repairPay: 2, reportBonus: 0, breakdownFine: 0, sharedBonus: 0 };
-  return { seed, city, phase: "setup", today: [], history: [], decisions: [], choices: [], cases: {}, headlines: [] };
+  return { seed, city, phase: "setup", today: [], history: [], decisions: [], choices: [], scores: [0], cases: {}, headlines: [] };
 }
 
 export function updateGame(state: GameState, action: GameAction): GameState {
@@ -64,7 +66,7 @@ export function updateGame(state: GameState, action: GameAction): GameState {
       const found = casesProved(city, state.history, today).filter((id) => state.cases[id] === undefined);
       const cases = { ...state.cases, ...Object.fromEntries(found.map((id) => [id, city.day])) };
       const headlines = phase === "over" ? [] : headlinesFor(city, state.history, today, found);
-      return { ...state, city, phase, today, history: [...state.history, ...today], decisions, choices, cases, headlines };
+      return { ...state, city, phase, today, history: [...state.history, ...today], decisions, choices, scores: [...state.scores, city.score], cases, headlines };
     }
     case "closeHeadline":
       return { ...state, headlines: state.headlines.slice(1) };
