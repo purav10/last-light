@@ -69,5 +69,5 @@ Then open http://localhost:3000. Run the tests with `npm test`.
 
 ## Credits
 
-3D models by [Quaternius](https://quaternius.itch.io), [Kay Lousberg](https://github.com/KayKit-Game-Assets), [eugeen](https://sketchfab.com/eugeen), [JoshyClintoon](https://sketchfab.com/JoshyClintoon), [TooManyDemons](https://sketchfab.com/toomanydemons), [laico2194](https://sketchfab.com/laico2194) and [PedroRosario](https://sketchfab.com/PedroRosario). Licences and changes are in [CREDITS.md](public/models/CREDITS.md).
+3D models by [Quaternius](https://quaternius.itch.io), [Kay Lousberg](https://github.com/KayKit-Game-Assets), [eugeen](https://sketchfab.com/eugeen), [JoshyClintoon](https://sketchfab.com/JoshyClintoon), [TooManyDemons](https://sketchfab.com/toomanydemons), [laico2194](https://sketchfab.com/laico2194), [PedroRosario](https://sketchfab.com/PedroRosario) and [Lucas DM](https://sketchfab.com/lucasdmok). Licences and changes are in [CREDITS.md](public/models/CREDITS.md).
 

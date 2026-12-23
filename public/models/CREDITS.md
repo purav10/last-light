@@ -11,6 +11,7 @@ Released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 | `people/farmer.glb` | [TooManyDemons](https://sketchfab.com/toomanydemons) | [Earl Pat Tato](https://sketchfab.com/3d-models/21efe4bdd8c0442aa08eaee5776e7df0) | Moved onto our skeleton, resized |
 | `people/boy.glb` | [laico2194](https://sketchfab.com/laico2194) | [Peasant Little Boy - Low Poly - unity3D](https://sketchfab.com/3d-models/2f06a93db3cf411982b8d904d852ec43) | Moved onto our skeleton, resized |
 | `people/man.glb` | [PedroRosario](https://sketchfab.com/PedroRosario) | [Julio The Lumberjacker](https://sketchfab.com/3d-models/bd5161d6c1ff4715b517a0055393a714) | Moved onto our skeleton, resized, axe and stump removed |
+| `/public/knight/*.webp` | [Lucas DM](https://sketchfab.com/lucasdmok) | [The Cartoon Knight!](https://sketchfab.com/3d-models/33fefd6ddc994d4992a59fd29b6333af), from a concept by Fer Lerena | Moved onto our skeleton, filmed as pictures |
 
 ## Free of any conditions
 

@@ -8,6 +8,7 @@ import { dailyWear } from "../sim/moves.ts";
 import { STORM_WEAR } from "../sim/storms.ts";
 import { Cast } from "./Cast.tsx";
 import { Dominoes } from "./Dominoes.tsx";
+import { Knight } from "./Knight.tsx";
 import { Lab } from "./Lab.tsx";
 import { Month } from "./Month.tsx";
 import { HeroScene } from "./Scene.tsx";
@@ -37,6 +38,7 @@ export function GuidePage() {
         <header className="lead">
           <h2>Keep five places working for {LAST_DAY} days</h2>
           <p>Each place that works earns a point a day. Reach <b>{GOAL} of {PLACES.length * LAST_DAY}</b> and the village is saved. But they lean on each other, so try breaking one.</p>
+          <Knight mood="waits">Go on, break the windmill. See what else stops.</Knight>
         </header>
         <Dominoes />
       </section>
@@ -45,6 +47,7 @@ export function GuidePage() {
         <header className="lead">
           <h2>Know who you are paying</h2>
           <p>Pride and guilt are worth coins to them. Foresight is how many days ahead they fear your fine.</p>
+          <Knight mood="no">Never trust a report. Go and look.</Knight>
         </header>
         <Cast />
       </section>
@@ -53,6 +56,7 @@ export function GuidePage() {
         <header className="lead">
           <h2>You get what you pay for</h2>
           <p>There are no dice. A manager adds up every choice and takes the one worth most. Pick a trick to watch it, then change the pay and see what they do instead.</p>
+          <Knight mood="yes">Careful. They'll do exactly what you pay for.</Knight>
         </header>
         <Lab />
       </section>

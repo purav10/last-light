@@ -21,6 +21,14 @@
 .lead { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px clamp(24px, 5vw, 80px); align-items: end; padding: clamp(48px, 7vw, 96px) clamp(16px, 5vw, 80px) clamp(26px, 3vw, 44px); }
 .lead p { max-width: 34em; font-size: 20px; line-height: 1.35; text-wrap: pretty; }
 
+.lead:has(.knight) { grid-template-rows: auto auto; padding-bottom: 0; }
+.lead:has(.knight) h2 { grid-row: 1 / 3; align-self: center; padding-bottom: clamp(26px, 3vw, 44px); }
+.knight { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.knight p { position: relative; max-width: 15em; padding: 12px 18px 14px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; }
+.knight p::after { content: ""; position: absolute; left: 100%; top: 50%; translate: 0 -50%; border: 9px solid transparent; border-left-color: var(--ink); border-right: 0; }
+.lead:has(+ .lab) .knight { padding-bottom: 14px; }
+.knight img { display: block; width: clamp(150px, 14vw, 200px); height: auto; }
+
 .dominoes { position: relative; height: clamp(520px, 52vw, 760px); overflow: hidden; background: #d7dda0; }
 .tally { position: absolute; left: clamp(16px, 5vw, 80px); bottom: 26px; display: flex; align-items: center; gap: 18px; max-width: calc(100% - 32px); padding: 12px 20px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 14px 34px #2b332130; }
 .tally > b { min-width: 0.6em; font: 700 76px/0.9 var(--font-body), sans-serif; font-variant-numeric: tabular-nums lining-nums; color: #2e7d32; }
@@ -100,6 +108,7 @@
 @media (max-width: 760px) {
   .lead { grid-template-columns: minmax(0, 1fr); }
   .lead p { font-size: 18px; }
+  .lead:has(.knight) h2 { grid-row: auto; padding-bottom: 0; }
   .guide .title :is(p, .pitch) { max-width: none; }
   .guide .title .ways { margin-top: 18px; }
   .guide .title .primary { width: auto; }
