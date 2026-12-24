@@ -17,7 +17,9 @@ That goes wrong quickly:
 - Fine breakdowns, and nobody touches a lost cause.
 - Pay everyone a shared bonus, and they wait for somebody else to do the work.
 
-Reports can lie, so each day you visit one place to see the truth. Every working place earns a point a day, and 120 out of 150 saves the village. A run takes about five minutes.
+Reports can lie, so each day you visit one place to see the truth. Every working place earns a point a day, and 120 out of 150 saves the village. A graph shows whether you are ahead or behind, and the ending names the day that decided it.
+
+Everyone gets the same village each day, so you can compare scores with friends. A run takes about five minutes.
 
 ![The mayor and the three kinds of manager](docs/people.jpg)
 
@@ -33,6 +35,7 @@ Reports can lie, so each day you visit one place to see the truth. Every working
 | Best fixed pay, no visits | 80 |
 | Best fixed pay, with visits | 121 |
 | Thinking 1 day ahead | 120 |
+| Thinking 2 days ahead | 128 |
 | Thinking 3 days ahead | 129 |
 
 Run `npm run balance` to repeat this.
@@ -53,6 +56,7 @@ Some problems that were interesting to solve:
 - **Managers that find loopholes.** Nothing tells them when to cheat. Each manager adds up what every choice, honest or not, is worth in coins and takes the best one.
 - **Villagers that shook when they met.** Both kept changing which way to step aside. Now they look ahead, pass on the right and stick to a side. A test watches the whole village for two minutes to keep it that way. See [`motion.ts`](src/city/motion.ts).
 - **A page with four 3D scenes that still scrolls smoothly.** Scenes are built one at a time before you reach them, and only the largest one on screen moves. See [`stage.ts`](src/guide/stage.ts).
+- **Characters that slid out of place while scrolling.** The library remembered an old position for the canvas until scrolling stopped, which put them up to 360 pixels off. Now the panel and the canvas are measured together on every frame. See [`CastScene.tsx`](src/guide/CastScene.tsx).
 
 Built with TypeScript, Next.js, React, Three.js (React Three Fiber) and Vitest.
 
@@ -65,7 +69,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Run the tests with `npm test`.
+Then open http://localhost:3000. Run the 84 tests with `npm test`.
 
 ## Credits
 
