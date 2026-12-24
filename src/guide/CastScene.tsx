@@ -1,9 +1,9 @@
 "use client";
 
-import { PerspectiveCamera, View } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Suspense, useCallback, useRef, type RefObject } from "react";
-import type { PerspectiveCamera as Lens } from "three";
+import { PerspectiveCamera } from "@react-three/drei";
+import { Canvas, createPortal, useFrame } from "@react-three/fiber";
+import { Suspense, useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Scene, type PerspectiveCamera as Lens } from "three";
 import { useCalm } from "../city/calm.ts";
 import type { PersonName } from "../city/models.ts";
 import { Person, type Clip, type Performance } from "../city/Person.tsx";
@@ -28,9 +28,9 @@ export function CastScene({ panels, asleep, onReady }: { panels: Record<Role, Re
     if (dressed.current === Object.keys(HABITS).length) onReady();
   }, [onReady]);
   return (
-    <Canvas className="cast-canvas" flat dpr={[1, 1.5]} frameloop={asleep ? "never" : "always"} aria-hidden>
+    <Canvas className="cast-canvas" flat dpr={[1, 1.5]} frameloop={asleep ? "never" : "always"} resize={{ scroll: false }} aria-hidden>
       {(Object.keys(HABITS) as Role[]).map((role) => (
-        <View key={role} track={panels[role] as RefObject<HTMLElement>}>
+        <Panel key={role} frame={panels[role]}>
           <Portrait />
           <hemisphereLight args={["#ffffff", "#e6dcc8", 2]} />
           <directionalLight position={[-3, 5, 4]} intensity={1.7} color="#fff4dc" />
@@ -39,10 +39,38 @@ export function CastScene({ panels, asleep, onReady }: { panels: Record<Role, Re
             <circleGeometry args={[1, 40]} />
             <meshBasicMaterial color="#1b1f14" transparent opacity={0.2} />
           </mesh>
-        </View>
+        </Panel>
       ))}
     </Canvas>
   );
+}
+
+function Panel({ frame, children }: { frame: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const [scene] = useState(() => new Scene());
+  return createPortal(<><Print frame={frame} />{children}</>, scene);
+}
+
+/** Measures the panel and the canvas together, so scrolling moves both and changes nothing. */
+function Print({ frame }: { frame: RefObject<HTMLDivElement | null> }) {
+  useFrame(({ gl, scene, camera }) => {
+    if (!frame.current) return;
+    const panel = frame.current.getBoundingClientRect();
+    const canvas = gl.domElement.getBoundingClientRect();
+    const place = [panel.left - canvas.left, canvas.bottom - panel.bottom, panel.width, panel.height] as const;
+    const lens = camera as Lens;
+    const aspect = panel.width / panel.height;
+    if (lens.aspect !== aspect) {
+      lens.aspect = aspect;
+      lens.updateProjectionMatrix();
+    }
+    gl.autoClear = false;
+    gl.setViewport(...place);
+    gl.setScissor(...place);
+    gl.setScissorTest(true);
+    gl.render(scene, camera);
+    gl.setScissorTest(false);
+  }, 1);
+  return null;
 }
 
 function Portrait() {
